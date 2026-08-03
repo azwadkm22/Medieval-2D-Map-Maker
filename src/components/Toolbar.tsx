@@ -1,0 +1,487 @@
+import type { PlaceableKind, RoadStyle, Tool } from '../types'
+
+export type Category = 'select' | 'land' | 'road' | 'water' | 'buildings' | 'nature' | 'fortifications'
+
+const LAND_COLORS = ['#3f7a3a', '#5c9a52', '#6fa85e', '#4fae9a', '#d9c46a']
+const ROAD_COLORS = ['#c9b27c', '#a98c5c', '#8d8d8d']
+const WATER_COLORS = ['#3a7ca8', '#2f6690', '#5fa8d3', '#89c2d9', '#1b4965']
+const WALL_COLORS = ['#8a8a8a', '#6b6b6b', '#a89878']
+
+const BUILDING_TYPES: { kind: PlaceableKind; label: string }[] = [
+  { kind: 'house_square', label: 'Square House' },
+  { kind: 'house_cottage', label: 'Cottage' },
+  { kind: 'house_round', label: 'Round Hut' },
+  { kind: 'well', label: 'Well' },
+  { kind: 'fountain', label: 'Fountain' },
+]
+
+const NATURE_TYPES: { kind: PlaceableKind; label: string }[] = [
+  { kind: 'tree', label: 'Tree' },
+  { kind: 'large_tree', label: 'Large Tree' },
+]
+
+const FORTIFICATION_TYPES: { kind: PlaceableKind; label: string }[] = [
+  { kind: 'watchtower', label: 'Watchtower' },
+  { kind: 'barracks', label: 'Barracks' },
+]
+
+const SWATCH_CLASS: Record<PlaceableKind, string> = {
+  house_square: 'house-swatch',
+  house_cottage: 'cottage-swatch',
+  house_round: 'round-swatch',
+  tree: 'tree-swatch',
+  large_tree: 'tree-swatch',
+  well: 'well-swatch',
+  fountain: 'fountain-swatch',
+  watchtower: 'watchtower-swatch',
+  barracks: 'barracks-swatch',
+}
+
+interface ToolbarProps {
+  category: Category
+  onCategoryChange: (c: Category) => void
+  tool: Tool
+  onToolChange: (t: Tool) => void
+
+  brushColor: string
+  onBrushColorChange: (c: string) => void
+  brushSize: number
+  onBrushSizeChange: (n: number) => void
+
+  roadColor: string
+  onRoadColorChange: (c: string) => void
+  roadWidth: number
+  onRoadWidthChange: (n: number) => void
+  roadStyle: RoadStyle
+  onRoadStyleChange: (s: RoadStyle) => void
+  roadPointCount: number
+  onFinishRoad: () => void
+  onCancelRoad: () => void
+
+  waterColor: string
+  onWaterColorChange: (c: string) => void
+  waterWidth: number
+  onWaterWidthChange: (n: number) => void
+  waterStyle: RoadStyle
+  onWaterStyleChange: (s: RoadStyle) => void
+  waterPointCount: number
+  onFinishWater: () => void
+  onCancelWater: () => void
+
+  wallColor: string
+  onWallColorChange: (c: string) => void
+  wallWidth: number
+  onWallWidthChange: (n: number) => void
+  wallStyle: RoadStyle
+  onWallStyleChange: (s: RoadStyle) => void
+
+  placingKind: PlaceableKind
+  onPlacingKindChange: (k: PlaceableKind) => void
+
+  hasSelection: boolean
+  onDeleteSelected: () => void
+  selectedRotation: number | null
+  onResetRotation: () => void
+}
+
+export default function Toolbar({
+  category,
+  onCategoryChange,
+  tool,
+  onToolChange,
+  brushColor,
+  onBrushColorChange,
+  brushSize,
+  onBrushSizeChange,
+  roadColor,
+  onRoadColorChange,
+  roadWidth,
+  onRoadWidthChange,
+  roadStyle,
+  onRoadStyleChange,
+  roadPointCount,
+  onFinishRoad,
+  onCancelRoad,
+  waterColor,
+  onWaterColorChange,
+  waterWidth,
+  onWaterWidthChange,
+  waterStyle,
+  onWaterStyleChange,
+  waterPointCount,
+  onFinishWater,
+  onCancelWater,
+  wallColor,
+  onWallColorChange,
+  wallWidth,
+  onWallWidthChange,
+  wallStyle,
+  onWallStyleChange,
+  placingKind,
+  onPlacingKindChange,
+  hasSelection,
+  onDeleteSelected,
+  selectedRotation,
+  onResetRotation,
+}: ToolbarProps) {
+  const placeableButtons = (items: { kind: PlaceableKind; label: string }[]) => (
+    <div className="option-grid">
+      {items.map((item) => (
+        <button
+          key={item.kind}
+          type="button"
+          className={
+            tool === 'house' && placingKind === item.kind ? 'option-button selected' : 'option-button'
+          }
+          onClick={() => {
+            onPlacingKindChange(item.kind)
+            onToolChange('house')
+          }}
+        >
+          <span className={SWATCH_CLASS[item.kind]} />
+          {item.label}
+        </button>
+      ))}
+    </div>
+  )
+
+  return (
+    <div className="sidebar">
+      <div className="category-column">
+        <CategoryButton
+          label="Select"
+          active={category === 'select'}
+          onClick={() => onCategoryChange('select')}
+        />
+        <CategoryButton
+          label="Buildings"
+          active={category === 'buildings'}
+          onClick={() => onCategoryChange('buildings')}
+        />
+        <CategoryButton
+          label="Nature"
+          active={category === 'nature'}
+          onClick={() => onCategoryChange('nature')}
+        />
+        <CategoryButton
+          label="Fortifications"
+          active={category === 'fortifications'}
+          onClick={() => onCategoryChange('fortifications')}
+        />
+        <CategoryButton
+          label="Road"
+          active={category === 'road'}
+          onClick={() => onCategoryChange('road')}
+        />
+        <CategoryButton
+          label="Water"
+          active={category === 'water'}
+          onClick={() => onCategoryChange('water')}
+        />
+        <CategoryButton
+          label="Land"
+          active={category === 'land'}
+          onClick={() => onCategoryChange('land')}
+        />
+      </div>
+
+      {category === 'select' && (
+        <div className="sub-panel">
+          <h3>Select</h3>
+          <p className="hint">
+            Click an object to select it — drag to move, or drag the handle above it to rotate.
+            Click a road, wall, or water body to select it — drag a point to reshape the curve,
+            drag the body itself to move it, click it (without dragging) to add a point,
+            double-click a point to remove it, or drag one end onto the other to close it into a
+            loop (closing water fills it in as a lake).
+          </p>
+          <button
+            type="button"
+            className="danger-button"
+            disabled={!hasSelection}
+            onClick={onDeleteSelected}
+          >
+            Delete selected
+          </button>
+          <button
+            type="button"
+            disabled={!hasSelection || !selectedRotation}
+            onClick={onResetRotation}
+          >
+            Reset rotation
+          </button>
+        </div>
+      )}
+
+      {category === 'buildings' && (
+        <div className="sub-panel">
+          <h3>Buildings</h3>
+          <p className="hint">Pick an object, then click the map to place it.</p>
+          {placeableButtons(BUILDING_TYPES)}
+        </div>
+      )}
+
+      {category === 'nature' && (
+        <div className="sub-panel">
+          <h3>Nature</h3>
+          <p className="hint">Pick an object, then click the map to place it.</p>
+          {placeableButtons(NATURE_TYPES)}
+        </div>
+      )}
+
+      {category === 'fortifications' && (
+        <div className="sub-panel">
+          <h3>Fortifications</h3>
+          <p className="hint">Pick a building, then click the map to place it.</p>
+          {placeableButtons(FORTIFICATION_TYPES)}
+
+          <h3>Wall</h3>
+          <p className="hint">
+            Click to lay down points, then finish, same as a road. Once finished, switch to Select
+            to reshape it.
+          </p>
+
+          <div className="option-grid">
+            <button
+              type="button"
+              className={wallStyle === 'curved' ? 'option-button selected' : 'option-button'}
+              onClick={() => onWallStyleChange('curved')}
+            >
+              Curved
+            </button>
+            <button
+              type="button"
+              className={wallStyle === 'straight' ? 'option-button selected' : 'option-button'}
+              onClick={() => onWallStyleChange('straight')}
+            >
+              Straight
+            </button>
+          </div>
+
+          <div className="swatch-row">
+            {WALL_COLORS.map((c) => (
+              <button
+                key={c}
+                type="button"
+                className={wallColor === c ? 'swatch selected' : 'swatch'}
+                style={{ backgroundColor: c }}
+                onClick={() => onWallColorChange(c)}
+              />
+            ))}
+          </div>
+
+          <label className="slider-label">
+            Width
+            <input
+              type="range"
+              min={6}
+              max={40}
+              value={wallWidth}
+              onChange={(e) => onWallWidthChange(Number(e.target.value))}
+            />
+          </label>
+
+          <button
+            type="button"
+            className={tool === 'wall' ? 'option-button selected' : 'option-button'}
+            onClick={() => onToolChange('wall')}
+          >
+            Draw Wall
+          </button>
+
+          <div className="road-actions">
+            <button type="button" disabled={roadPointCount < 2} onClick={onFinishRoad}>
+              Finish Wall
+            </button>
+            <button type="button" disabled={roadPointCount === 0} onClick={onCancelRoad}>
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+
+      {category === 'road' && (
+        <div className="sub-panel">
+          <h3>Road</h3>
+          <p className="hint">
+            Click to lay down points, then finish the road. Points near another road snap and
+            join it; points near this road's own start close it into a loop; points past the
+            map edge snap to the edge. Once finished, switch to Select to reshape it.
+          </p>
+
+          <div className="option-grid">
+            <button
+              type="button"
+              className={roadStyle === 'curved' ? 'option-button selected' : 'option-button'}
+              onClick={() => onRoadStyleChange('curved')}
+            >
+              Curved
+            </button>
+            <button
+              type="button"
+              className={roadStyle === 'straight' ? 'option-button selected' : 'option-button'}
+              onClick={() => onRoadStyleChange('straight')}
+            >
+              Straight
+            </button>
+          </div>
+
+          <div className="swatch-row">
+            {ROAD_COLORS.map((c) => (
+              <button
+                key={c}
+                type="button"
+                className={roadColor === c ? 'swatch selected' : 'swatch'}
+                style={{ backgroundColor: c }}
+                onClick={() => onRoadColorChange(c)}
+              />
+            ))}
+          </div>
+
+          <label className="slider-label">
+            Width
+            <input
+              type="range"
+              min={4}
+              max={40}
+              value={roadWidth}
+              onChange={(e) => onRoadWidthChange(Number(e.target.value))}
+            />
+          </label>
+
+          <div className="road-actions">
+            <button type="button" disabled={roadPointCount < 2} onClick={onFinishRoad}>
+              Finish Road
+            </button>
+            <button type="button" disabled={roadPointCount === 0} onClick={onCancelRoad}>
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+
+      {category === 'water' && (
+        <div className="sub-panel">
+          <h3>Water</h3>
+          <p className="hint">
+            Click to lay down points, then finish. Leave it open for a river, or bring the last
+            point back near the start to close it into a filled lake. Points near another water
+            body snap and join it. Once finished, switch to Select to reshape it.
+          </p>
+
+          <div className="option-grid">
+            <button
+              type="button"
+              className={waterStyle === 'curved' ? 'option-button selected' : 'option-button'}
+              onClick={() => onWaterStyleChange('curved')}
+            >
+              Curved
+            </button>
+            <button
+              type="button"
+              className={waterStyle === 'straight' ? 'option-button selected' : 'option-button'}
+              onClick={() => onWaterStyleChange('straight')}
+            >
+              Straight
+            </button>
+          </div>
+
+          <div className="swatch-row">
+            {WATER_COLORS.map((c) => (
+              <button
+                key={c}
+                type="button"
+                className={waterColor === c ? 'swatch selected' : 'swatch'}
+                style={{ backgroundColor: c }}
+                onClick={() => onWaterColorChange(c)}
+              />
+            ))}
+          </div>
+
+          <label className="slider-label">
+            Width
+            <input
+              type="range"
+              min={4}
+              max={60}
+              value={waterWidth}
+              onChange={(e) => onWaterWidthChange(Number(e.target.value))}
+            />
+          </label>
+
+          <div className="road-actions">
+            <button type="button" disabled={waterPointCount < 2} onClick={onFinishWater}>
+              Finish Water
+            </button>
+            <button type="button" disabled={waterPointCount === 0} onClick={onCancelWater}>
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+
+      {category === 'land' && (
+        <div className="sub-panel">
+          <h3>Land</h3>
+          <div className="option-grid">
+            <button
+              type="button"
+              className={tool === 'brush' ? 'option-button selected' : 'option-button'}
+              onClick={() => onToolChange('brush')}
+            >
+              Brush
+            </button>
+            <button
+              type="button"
+              className={tool === 'bucket' ? 'option-button selected' : 'option-button'}
+              onClick={() => onToolChange('bucket')}
+            >
+              Bucket
+            </button>
+          </div>
+
+          <div className="swatch-row">
+            {LAND_COLORS.map((c) => (
+              <button
+                key={c}
+                type="button"
+                className={brushColor === c ? 'swatch selected' : 'swatch'}
+                style={{ backgroundColor: c }}
+                onClick={() => onBrushColorChange(c)}
+              />
+            ))}
+          </div>
+
+          {tool === 'brush' && (
+            <label className="slider-label">
+              Brush size
+              <input
+                type="range"
+                min={4}
+                max={80}
+                value={brushSize}
+                onChange={(e) => onBrushSizeChange(Number(e.target.value))}
+              />
+            </label>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function CategoryButton({
+  label,
+  active,
+  onClick,
+}: {
+  label: string
+  active: boolean
+  onClick: () => void
+}) {
+  return (
+    <button type="button" className={active ? 'category-button active' : 'category-button'} onClick={onClick}>
+      {label}
+    </button>
+  )
+}

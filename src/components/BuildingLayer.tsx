@@ -1,0 +1,509 @@
+import { useEffect, useRef } from 'react'
+import House from './House'
+import type { Building, PlaceableKind, Point, Road, Tool, Water } from '../types'
+import { nearestPointOnPath, nearestSegmentIndex, pointInPolygon, sampleRoadPath } from '../lib/spline'
+
+const PATH_HIT_PADDING = 6
+const PATH_CLICK_THRESHOLD = 5
+const PATH_POINT_MERGE_RADIUS = 14
+
+interface DragState {
+  id: string
+  offsetX: number
+  offsetY: number
+}
+
+interface RotateState {
+  id: string
+}
+
+interface PathPointDragState {
+  pathId: string
+  pointIndex: number
+}
+
+interface PathDragState {
+  pathId: string
+  startX: number
+  startY: number
+  originalPoints: Point[]
+  moved: boolean
+}
+
+interface BuildingLayerProps {
+  width: number
+  height: number
+  tool: Tool
+  placingKind: PlaceableKind
+  placingSize: number
+  buildings: Building[]
+  onBuildingsChange: (buildings: Building[]) => void
+  selectedBuildingId: string | null
+  onSelectedBuildingIdChange: (id: string | null) => void
+  roads: Road[]
+  onRoadsChange: (roads: Road[]) => void
+  selectedRoadId: string | null
+  onSelectedRoadIdChange: (id: string | null) => void
+  waterBodies: Water[]
+  onWaterBodiesChange: (waterBodies: Water[]) => void
+  selectedWaterId: string | null
+  onSelectedWaterIdChange: (id: string | null) => void
+  zoom: number
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, value))
+}
+
+function distanceToPath(point: Point, path: Pick<Road, 'points' | 'closed' | 'style'>): number {
+  return nearestPointOnPath(point, sampleRoadPath(path.points, path.closed, path.style)).distance
+}
+
+/** A closed, filled water body is hit by clicking anywhere inside it, not just near its shore. */
+function hitsClosedFill(point: Point, water: Water): boolean {
+  return pointInPolygon(point, sampleRoadPath(water.points, water.closed, water.style))
+}
+
+export default function BuildingLayer({
+  width,
+  height,
+  tool,
+  placingKind,
+  placingSize,
+  buildings,
+  onBuildingsChange,
+  selectedBuildingId,
+  onSelectedBuildingIdChange,
+  roads,
+  onRoadsChange,
+  selectedRoadId,
+  onSelectedRoadIdChange,
+  waterBodies,
+  onWaterBodiesChange,
+  selectedWaterId,
+  onSelectedWaterIdChange,
+  zoom,
+}: BuildingLayerProps) {
+  const containerRef = useRef<HTMLDivElement>(null)
+  const dragRef = useRef<DragState | null>(null)
+  const rotateRef = useRef<RotateState | null>(null)
+  const roadPointDragRef = useRef<PathPointDragState | null>(null)
+  const roadDragRef = useRef<PathDragState | null>(null)
+  const waterPointDragRef = useRef<PathPointDragState | null>(null)
+  const waterDragRef = useRef<PathDragState | null>(null)
+  const interactive = tool === 'select' || tool === 'house'
+
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement)?.tagName === 'INPUT') return
+      if (e.key !== 'Delete' && e.key !== 'Backspace') return
+      if (selectedBuildingId) {
+        onBuildingsChange(buildings.filter((b) => b.id !== selectedBuildingId))
+        onSelectedBuildingIdChange(null)
+      } else if (selectedRoadId) {
+        onRoadsChange(roads.filter((r) => r.id !== selectedRoadId))
+        onSelectedRoadIdChange(null)
+      } else if (selectedWaterId) {
+        onWaterBodiesChange(waterBodies.filter((w) => w.id !== selectedWaterId))
+        onSelectedWaterIdChange(null)
+      }
+    }
+    window.addEventListener('keydown', handler)
+    return () => window.removeEventListener('keydown', handler)
+  }, [
+    selectedBuildingId,
+    selectedRoadId,
+    selectedWaterId,
+    buildings,
+    roads,
+    waterBodies,
+    onBuildingsChange,
+    onRoadsChange,
+    onWaterBodiesChange,
+    onSelectedBuildingIdChange,
+    onSelectedRoadIdChange,
+    onSelectedWaterIdChange,
+  ])
+
+  const deselectAll = () => {
+    onSelectedBuildingIdChange(null)
+    onSelectedRoadIdChange(null)
+    onSelectedWaterIdChange(null)
+  }
+
+  const handleContainerPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    const rect = containerRef.current!.getBoundingClientRect()
+    const x = (e.clientX - rect.left) / zoom
+    const y = (e.clientY - rect.top) / zoom
+    const point = { x, y }
+
+    if (tool === 'house') {
+      const newBuilding: Building = {
+        id: crypto.randomUUID(),
+        kind: placingKind,
+        x,
+        y,
+        size: placingSize,
+        rotation: 0,
+      }
+      onBuildingsChange([...buildings, newBuilding])
+      onSelectedBuildingIdChange(newBuilding.id)
+      onSelectedRoadIdChange(null)
+      onSelectedWaterIdChange(null)
+      return
+    }
+
+    if (tool === 'select') {
+      // Grabbing/clicking the already-selected road's curve either drags the whole thing
+      // or, if released without moving, inserts a new point there.
+      if (selectedRoadId) {
+        const road = roads.find((r) => r.id === selectedRoadId)
+        if (road && distanceToPath(point, road) <= road.width / 2 + PATH_HIT_PADDING) {
+          roadDragRef.current = {
+            pathId: road.id,
+            startX: x,
+            startY: y,
+            originalPoints: road.points.map((p) => ({ ...p })),
+            moved: false,
+          }
+          return
+        }
+      }
+
+      if (selectedWaterId) {
+        const water = waterBodies.find((w) => w.id === selectedWaterId)
+        if (water) {
+          const hit = water.closed
+            ? hitsClosedFill(point, water) || distanceToPath(point, water) <= PATH_HIT_PADDING
+            : distanceToPath(point, water) <= water.width / 2 + PATH_HIT_PADDING
+          if (hit) {
+            waterDragRef.current = {
+              pathId: water.id,
+              startX: x,
+              startY: y,
+              originalPoints: water.points.map((p) => ({ ...p })),
+              moved: false,
+            }
+            return
+          }
+        }
+      }
+
+      const hitRoad = roads.find((road) => distanceToPath(point, road) <= road.width / 2 + PATH_HIT_PADDING)
+      if (hitRoad) {
+        onSelectedRoadIdChange(hitRoad.id)
+        onSelectedBuildingIdChange(null)
+        onSelectedWaterIdChange(null)
+        return
+      }
+
+      const hitWater = waterBodies.find((water) =>
+        water.closed
+          ? hitsClosedFill(point, water) || distanceToPath(point, water) <= PATH_HIT_PADDING
+          : distanceToPath(point, water) <= water.width / 2 + PATH_HIT_PADDING,
+      )
+      if (hitWater) {
+        onSelectedWaterIdChange(hitWater.id)
+        onSelectedBuildingIdChange(null)
+        onSelectedRoadIdChange(null)
+        return
+      }
+
+      deselectAll()
+    }
+  }
+
+  const handleHousePointerDown = (e: React.PointerEvent<HTMLDivElement>, id: string) => {
+    e.stopPropagation()
+    if (!interactive) return
+    const building = buildings.find((b) => b.id === id)
+    if (!building) return
+    onSelectedBuildingIdChange(id)
+    onSelectedRoadIdChange(null)
+    onSelectedWaterIdChange(null)
+    const rect = containerRef.current!.getBoundingClientRect()
+    dragRef.current = {
+      id,
+      offsetX: (e.clientX - rect.left) / zoom - building.x,
+      offsetY: (e.clientY - rect.top) / zoom - building.y,
+    }
+  }
+
+  const handleRotateHandleDown = (e: React.PointerEvent<HTMLDivElement>, id: string) => {
+    e.stopPropagation()
+    if (!interactive) return
+    onSelectedBuildingIdChange(id)
+    onSelectedRoadIdChange(null)
+    onSelectedWaterIdChange(null)
+    rotateRef.current = { id }
+  }
+
+  const handleRoadPointDown = (e: React.PointerEvent<HTMLDivElement>, roadId: string, pointIndex: number) => {
+    e.stopPropagation()
+    if (!interactive) return
+    onSelectedRoadIdChange(roadId)
+    onSelectedBuildingIdChange(null)
+    onSelectedWaterIdChange(null)
+    roadPointDragRef.current = { pathId: roadId, pointIndex }
+  }
+
+  const handleRoadPointDelete = (roadId: string, pointIndex: number) => {
+    const road = roads.find((r) => r.id === roadId)
+    if (!road || road.points.length <= 2) return
+    const points = road.points.filter((_, i) => i !== pointIndex)
+    const closed = points.length < 3 ? false : road.closed
+    onRoadsChange(roads.map((r) => (r.id === roadId ? { ...r, points, closed } : r)))
+  }
+
+  const handleWaterPointDown = (e: React.PointerEvent<HTMLDivElement>, waterId: string, pointIndex: number) => {
+    e.stopPropagation()
+    if (!interactive) return
+    onSelectedWaterIdChange(waterId)
+    onSelectedBuildingIdChange(null)
+    onSelectedRoadIdChange(null)
+    waterPointDragRef.current = { pathId: waterId, pointIndex }
+  }
+
+  const handleWaterPointDelete = (waterId: string, pointIndex: number) => {
+    const water = waterBodies.find((w) => w.id === waterId)
+    if (!water || water.points.length <= 2) return
+    const points = water.points.filter((_, i) => i !== pointIndex)
+    const closed = points.length < 3 ? false : water.closed
+    onWaterBodiesChange(waterBodies.map((w) => (w.id === waterId ? { ...w, points, closed } : w)))
+  }
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const rect = containerRef.current!.getBoundingClientRect()
+
+    if (dragRef.current) {
+      const drag = dragRef.current
+      const x = clamp((e.clientX - rect.left) / zoom - drag.offsetX, 0, width)
+      const y = clamp((e.clientY - rect.top) / zoom - drag.offsetY, 0, height)
+      onBuildingsChange(buildings.map((b) => (b.id === drag.id ? { ...b, x, y } : b)))
+      return
+    }
+
+    if (rotateRef.current) {
+      const building = buildings.find((b) => b.id === rotateRef.current!.id)
+      if (!building) return
+      const dx = e.clientX - (rect.left + building.x * zoom)
+      const dy = e.clientY - (rect.top + building.y * zoom)
+      const rotation = Math.atan2(dx, -dy) * (180 / Math.PI)
+      onBuildingsChange(buildings.map((b) => (b.id === building.id ? { ...b, rotation } : b)))
+      return
+    }
+
+    if (roadPointDragRef.current) {
+      const { pathId, pointIndex } = roadPointDragRef.current
+      const x = clamp((e.clientX - rect.left) / zoom, 0, width)
+      const y = clamp((e.clientY - rect.top) / zoom, 0, height)
+      onRoadsChange(
+        roads.map((road) =>
+          road.id === pathId
+            ? { ...road, points: road.points.map((p, i) => (i === pointIndex ? { x, y } : p)) }
+            : road,
+        ),
+      )
+      return
+    }
+
+    if (waterPointDragRef.current) {
+      const { pathId, pointIndex } = waterPointDragRef.current
+      const x = clamp((e.clientX - rect.left) / zoom, 0, width)
+      const y = clamp((e.clientY - rect.top) / zoom, 0, height)
+      onWaterBodiesChange(
+        waterBodies.map((water) =>
+          water.id === pathId
+            ? { ...water, points: water.points.map((p, i) => (i === pointIndex ? { x, y } : p)) }
+            : water,
+        ),
+      )
+      return
+    }
+
+    if (roadDragRef.current) {
+      const drag = roadDragRef.current
+      const dx = (e.clientX - rect.left) / zoom - drag.startX
+      const dy = (e.clientY - rect.top) / zoom - drag.startY
+      if (!drag.moved && Math.hypot(dx, dy) > PATH_CLICK_THRESHOLD) {
+        drag.moved = true
+      }
+      if (drag.moved) {
+        onRoadsChange(
+          roads.map((road) =>
+            road.id === drag.pathId
+              ? {
+                  ...road,
+                  points: drag.originalPoints.map((p) => ({
+                    x: clamp(p.x + dx, 0, width),
+                    y: clamp(p.y + dy, 0, height),
+                  })),
+                }
+              : road,
+          ),
+        )
+      }
+      return
+    }
+
+    if (waterDragRef.current) {
+      const drag = waterDragRef.current
+      const dx = (e.clientX - rect.left) / zoom - drag.startX
+      const dy = (e.clientY - rect.top) / zoom - drag.startY
+      if (!drag.moved && Math.hypot(dx, dy) > PATH_CLICK_THRESHOLD) {
+        drag.moved = true
+      }
+      if (drag.moved) {
+        onWaterBodiesChange(
+          waterBodies.map((water) =>
+            water.id === drag.pathId
+              ? {
+                  ...water,
+                  points: drag.originalPoints.map((p) => ({
+                    x: clamp(p.x + dx, 0, width),
+                    y: clamp(p.y + dy, 0, height),
+                  })),
+                }
+              : water,
+          ),
+        )
+      }
+    }
+  }
+
+  const stopInteraction = () => {
+    dragRef.current = null
+    rotateRef.current = null
+
+    const roadPointDrag = roadPointDragRef.current
+    roadPointDragRef.current = null
+    if (roadPointDrag) {
+      const { pathId, pointIndex } = roadPointDrag
+      const road = roads.find((r) => r.id === pathId)
+      const draggedPoint = road?.points[pointIndex]
+      // Dragging one end of an open road onto its other end joins them into a closed loop —
+      // the now-redundant dragged endpoint is dropped and the road wraps back through the other.
+      // Requires >= 4 points going in so at least 3 real vertices remain (a closed loop needs
+      // 3 distinct points to enclose any area; 2 would just be a line traced back and forth).
+      if (road && draggedPoint && !road.closed && road.points.length >= 4) {
+        const lastIndex = road.points.length - 1
+        const isEndpoint = pointIndex === 0 || pointIndex === lastIndex
+        if (isEndpoint) {
+          const otherEndpointIndex = pointIndex === 0 ? lastIndex : 0
+          const otherEndpoint = road.points[otherEndpointIndex]
+          const distance = Math.hypot(otherEndpoint.x - draggedPoint.x, otherEndpoint.y - draggedPoint.y)
+          if (distance <= PATH_POINT_MERGE_RADIUS) {
+            const points = road.points.filter((_, i) => i !== pointIndex)
+            onRoadsChange(roads.map((r) => (r.id === pathId ? { ...r, points, closed: true } : r)))
+          }
+        }
+      }
+    }
+
+    const waterPointDrag = waterPointDragRef.current
+    waterPointDragRef.current = null
+    if (waterPointDrag) {
+      const { pathId, pointIndex } = waterPointDrag
+      const water = waterBodies.find((w) => w.id === pathId)
+      const draggedPoint = water?.points[pointIndex]
+      // Same loop-closing gesture as roads — closing a river this way turns it into a filled lake.
+      if (water && draggedPoint && !water.closed && water.points.length >= 4) {
+        const lastIndex = water.points.length - 1
+        const isEndpoint = pointIndex === 0 || pointIndex === lastIndex
+        if (isEndpoint) {
+          const otherEndpointIndex = pointIndex === 0 ? lastIndex : 0
+          const otherEndpoint = water.points[otherEndpointIndex]
+          const distance = Math.hypot(otherEndpoint.x - draggedPoint.x, otherEndpoint.y - draggedPoint.y)
+          if (distance <= PATH_POINT_MERGE_RADIUS) {
+            const points = water.points.filter((_, i) => i !== pointIndex)
+            onWaterBodiesChange(waterBodies.map((w) => (w.id === pathId ? { ...w, points, closed: true } : w)))
+          }
+        }
+      }
+    }
+
+    const roadDrag = roadDragRef.current
+    if (roadDrag) {
+      if (!roadDrag.moved) {
+        // Released without moving: treat as a click that adds a new point here.
+        const road = roads.find((r) => r.id === roadDrag.pathId)
+        if (road) {
+          const insertAt =
+            nearestSegmentIndex({ x: roadDrag.startX, y: roadDrag.startY }, road.points, road.closed) + 1
+          const points = [...road.points]
+          points.splice(insertAt, 0, { x: roadDrag.startX, y: roadDrag.startY })
+          onRoadsChange(roads.map((r) => (r.id === road.id ? { ...r, points } : r)))
+        }
+      }
+      roadDragRef.current = null
+    }
+
+    const waterDrag = waterDragRef.current
+    if (waterDrag) {
+      if (!waterDrag.moved) {
+        const water = waterBodies.find((w) => w.id === waterDrag.pathId)
+        if (water) {
+          const insertAt =
+            nearestSegmentIndex({ x: waterDrag.startX, y: waterDrag.startY }, water.points, water.closed) + 1
+          const points = [...water.points]
+          points.splice(insertAt, 0, { x: waterDrag.startX, y: waterDrag.startY })
+          onWaterBodiesChange(waterBodies.map((w) => (w.id === water.id ? { ...w, points } : w)))
+        }
+      }
+      waterDragRef.current = null
+    }
+  }
+
+  const selectedRoad = selectedRoadId && tool === 'select' ? roads.find((r) => r.id === selectedRoadId) : undefined
+  const selectedWater =
+    selectedWaterId && tool === 'select' ? waterBodies.find((w) => w.id === selectedWaterId) : undefined
+
+  return (
+    <div
+      ref={containerRef}
+      className="building-layer"
+      style={{ width, height, pointerEvents: interactive ? 'auto' : 'none' }}
+      onPointerDown={handleContainerPointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={stopInteraction}
+      onPointerLeave={stopInteraction}
+    >
+      {buildings.map((building) => (
+        <House
+          key={building.id}
+          building={building}
+          selected={building.id === selectedBuildingId}
+          interactive={interactive}
+          onPointerDown={handleHousePointerDown}
+          onRotateHandleDown={handleRotateHandleDown}
+        />
+      ))}
+
+      {selectedRoad?.points.map((p, i) => (
+        <div
+          key={i}
+          className="road-point-handle"
+          style={{ left: p.x, top: p.y }}
+          onPointerDown={(e) => handleRoadPointDown(e, selectedRoad.id, i)}
+          onDoubleClick={(e) => {
+            e.stopPropagation()
+            handleRoadPointDelete(selectedRoad.id, i)
+          }}
+        />
+      ))}
+
+      {selectedWater?.points.map((p, i) => (
+        <div
+          key={i}
+          className="road-point-handle"
+          style={{ left: p.x, top: p.y }}
+          onPointerDown={(e) => handleWaterPointDown(e, selectedWater.id, i)}
+          onDoubleClick={(e) => {
+            e.stopPropagation()
+            handleWaterPointDelete(selectedWater.id, i)
+          }}
+        />
+      ))}
+    </div>
+  )
+}

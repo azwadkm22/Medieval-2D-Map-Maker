@@ -1,0 +1,260 @@
+import { useEffect, useRef, useState } from 'react'
+import Toolbar, { type Category } from './Toolbar'
+import MapCanvas, { type MapCanvasHandle } from './MapCanvas'
+import type { Building, MapConfig, PlaceableKind, Road, RoadStyle, Tool, Water } from '../types'
+
+interface MapEditorProps {
+  mapConfig: MapConfig
+  onReset: () => void
+}
+
+const PLACING_SIZES: Record<PlaceableKind, number> = {
+  house_square: 40,
+  house_cottage: 44,
+  house_round: 36,
+  tree: 20,
+  large_tree: 36,
+  well: 22,
+  fountain: 26,
+  watchtower: 34,
+  barracks: 56,
+}
+const ZOOM_LEVELS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3]
+
+function clampIndex(i: number, max: number): number {
+  return Math.max(0, Math.min(max, i))
+}
+
+export default function MapEditor({ mapConfig, onReset }: MapEditorProps) {
+  const [category, setCategory] = useState<Category>('land')
+  const [tool, setTool] = useState<Tool>('brush')
+
+  const [brushColor, setBrushColor] = useState('#5c9a52')
+  const [brushSize, setBrushSize] = useState(28)
+
+  const [roadColor, setRoadColor] = useState('#c9b27c')
+  const [roadWidth, setRoadWidth] = useState(16)
+  const [roadStyle, setRoadStyle] = useState<RoadStyle>('curved')
+  const [roadPointCount, setRoadPointCount] = useState(0)
+  const [roads, setRoads] = useState<Road[]>([])
+  const [selectedRoadId, setSelectedRoadId] = useState<string | null>(null)
+
+  const [waterColor, setWaterColor] = useState('#3a7ca8')
+  const [waterWidth, setWaterWidth] = useState(28)
+  const [waterStyle, setWaterStyle] = useState<RoadStyle>('curved')
+  const [waterPointCount, setWaterPointCount] = useState(0)
+  const [waterBodies, setWaterBodies] = useState<Water[]>([])
+  const [selectedWaterId, setSelectedWaterId] = useState<string | null>(null)
+
+  const [wallColor, setWallColor] = useState('#8a8a8a')
+  const [wallWidth, setWallWidth] = useState(20)
+  const [wallStyle, setWallStyle] = useState<RoadStyle>('straight')
+
+  const [placingKind, setPlacingKind] = useState<PlaceableKind>('house_square')
+
+  const [buildings, setBuildings] = useState<Building[]>([])
+  const [selectedBuildingId, setSelectedBuildingId] = useState<string | null>(null)
+
+  const [zoom, setZoom] = useState(1)
+
+  const mapCanvasRef = useRef<MapCanvasHandle>(null)
+  const canvasScrollRef = useRef<HTMLDivElement>(null)
+
+  const handleZoomIn = () => {
+    setZoom((z) => ZOOM_LEVELS[clampIndex(ZOOM_LEVELS.indexOf(z) + 1, ZOOM_LEVELS.length - 1)])
+  }
+
+  const handleZoomOut = () => {
+    setZoom((z) => ZOOM_LEVELS[clampIndex(ZOOM_LEVELS.indexOf(z) - 1, ZOOM_LEVELS.length - 1)])
+  }
+
+  const handleZoomReset = () => setZoom(1)
+
+  // Ctrl/Cmd+wheel zooms the canvas instead of the browser page. React's JSX onWheel is
+  // registered passive, so preventDefault() there is silently ignored — a native listener
+  // with { passive: false } is required to actually stop the browser's page-zoom.
+  useEffect(() => {
+    const el = canvasScrollRef.current
+    if (!el) return
+
+    const handleWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return
+      e.preventDefault()
+      if (e.deltaY < 0) handleZoomIn()
+      else if (e.deltaY > 0) handleZoomOut()
+    }
+
+    el.addEventListener('wheel', handleWheel, { passive: false })
+    return () => el.removeEventListener('wheel', handleWheel)
+  }, [])
+
+  const handleCategoryChange = (next: Category) => {
+    setCategory(next)
+    if (next === 'select') setTool('select')
+    else if (next === 'land') setTool('brush')
+    else if (next === 'road') setTool('road')
+    else if (next === 'water') setTool('water')
+    else if (next === 'buildings') {
+      setPlacingKind('house_square')
+      setTool('house')
+    } else if (next === 'nature') {
+      setPlacingKind('tree')
+      setTool('house')
+    } else if (next === 'fortifications') {
+      setPlacingKind('watchtower')
+      setTool('house')
+    }
+  }
+
+  const handleSelectedBuildingIdChange = (id: string | null) => {
+    setSelectedBuildingId(id)
+    if (id) {
+      setSelectedRoadId(null)
+      setSelectedWaterId(null)
+    }
+  }
+
+  const handleSelectedRoadIdChange = (id: string | null) => {
+    setSelectedRoadId(id)
+    if (id) {
+      setSelectedBuildingId(null)
+      setSelectedWaterId(null)
+    }
+  }
+
+  const handleSelectedWaterIdChange = (id: string | null) => {
+    setSelectedWaterId(id)
+    if (id) {
+      setSelectedBuildingId(null)
+      setSelectedRoadId(null)
+    }
+  }
+
+  const handleDeleteSelected = () => {
+    if (selectedBuildingId) {
+      setBuildings((bs) => bs.filter((b) => b.id !== selectedBuildingId))
+      setSelectedBuildingId(null)
+    } else if (selectedRoadId) {
+      setRoads((rs) => rs.filter((r) => r.id !== selectedRoadId))
+      setSelectedRoadId(null)
+    } else if (selectedWaterId) {
+      setWaterBodies((ws) => ws.filter((w) => w.id !== selectedWaterId))
+      setSelectedWaterId(null)
+    }
+  }
+
+  const selectedBuilding = buildings.find((b) => b.id === selectedBuildingId) ?? null
+
+  const handleResetRotation = () => {
+    if (!selectedBuildingId) return
+    setBuildings((bs) => bs.map((b) => (b.id === selectedBuildingId ? { ...b, rotation: 0 } : b)))
+  }
+
+  return (
+    <div className="app-shell">
+      <Toolbar
+        category={category}
+        onCategoryChange={handleCategoryChange}
+        tool={tool}
+        onToolChange={setTool}
+        brushColor={brushColor}
+        onBrushColorChange={setBrushColor}
+        brushSize={brushSize}
+        onBrushSizeChange={setBrushSize}
+        roadColor={roadColor}
+        onRoadColorChange={setRoadColor}
+        roadWidth={roadWidth}
+        onRoadWidthChange={setRoadWidth}
+        roadStyle={roadStyle}
+        onRoadStyleChange={setRoadStyle}
+        roadPointCount={roadPointCount}
+        onFinishRoad={() => mapCanvasRef.current?.finishRoad()}
+        onCancelRoad={() => mapCanvasRef.current?.cancelRoad()}
+        waterColor={waterColor}
+        onWaterColorChange={setWaterColor}
+        waterWidth={waterWidth}
+        onWaterWidthChange={setWaterWidth}
+        waterStyle={waterStyle}
+        onWaterStyleChange={setWaterStyle}
+        waterPointCount={waterPointCount}
+        onFinishWater={() => mapCanvasRef.current?.finishWater()}
+        onCancelWater={() => mapCanvasRef.current?.cancelWater()}
+        wallColor={wallColor}
+        onWallColorChange={setWallColor}
+        wallWidth={wallWidth}
+        onWallWidthChange={setWallWidth}
+        wallStyle={wallStyle}
+        onWallStyleChange={setWallStyle}
+        placingKind={placingKind}
+        onPlacingKindChange={setPlacingKind}
+        hasSelection={selectedBuildingId !== null || selectedRoadId !== null || selectedWaterId !== null}
+        onDeleteSelected={handleDeleteSelected}
+        selectedRotation={selectedBuilding?.rotation ?? null}
+        onResetRotation={handleResetRotation}
+      />
+
+      <div className="main-area">
+        <header className="main-header">
+          <h1>Map Editor</h1>
+          <div className="header-actions">
+            <button type="button" onClick={() => mapCanvasRef.current?.exportPNG()}>
+              Export PNG
+            </button>
+            <button type="button" className="secondary" onClick={onReset}>
+              New Map
+            </button>
+          </div>
+        </header>
+
+        <div className="zoom-controls">
+          <button type="button" onClick={handleZoomIn} disabled={zoom >= ZOOM_LEVELS[ZOOM_LEVELS.length - 1]}>
+            +
+          </button>
+          <button type="button" className="zoom-level" onClick={handleZoomReset} title="Reset to 100%">
+            {Math.round(zoom * 100)}%
+          </button>
+          <button type="button" onClick={handleZoomOut} disabled={zoom <= ZOOM_LEVELS[0]}>
+            −
+          </button>
+        </div>
+
+        <div className="canvas-scroll" ref={canvasScrollRef}>
+          <MapCanvas
+            ref={mapCanvasRef}
+            width={mapConfig.width}
+            height={mapConfig.height}
+            tool={tool}
+            brushColor={brushColor}
+            brushSize={brushSize}
+            roadColor={roadColor}
+            roadWidth={roadWidth}
+            roadStyle={roadStyle}
+            roads={roads}
+            onRoadsChange={setRoads}
+            selectedRoadId={selectedRoadId}
+            onSelectedRoadIdChange={handleSelectedRoadIdChange}
+            waterColor={waterColor}
+            waterWidth={waterWidth}
+            waterStyle={waterStyle}
+            waterBodies={waterBodies}
+            onWaterBodiesChange={setWaterBodies}
+            selectedWaterId={selectedWaterId}
+            onSelectedWaterIdChange={handleSelectedWaterIdChange}
+            wallColor={wallColor}
+            wallWidth={wallWidth}
+            wallStyle={wallStyle}
+            placingKind={placingKind}
+            placingSize={PLACING_SIZES[placingKind]}
+            buildings={buildings}
+            onBuildingsChange={setBuildings}
+            selectedBuildingId={selectedBuildingId}
+            onSelectedBuildingIdChange={handleSelectedBuildingIdChange}
+            onRoadPointCountChange={setRoadPointCount}
+            onWaterPointCountChange={setWaterPointCount}
+            zoom={zoom}
+          />
+        </div>
+      </div>
+    </div>
+  )
+}

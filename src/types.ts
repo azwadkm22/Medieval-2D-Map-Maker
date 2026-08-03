@@ -1,0 +1,54 @@
+export type Tool = 'select' | 'brush' | 'bucket' | 'road' | 'house' | 'water' | 'wall'
+
+export type PlaceableKind =
+  | 'house_square'
+  | 'house_cottage'
+  | 'house_round'
+  | 'tree'
+  | 'large_tree'
+  | 'well'
+  | 'fountain'
+  | 'watchtower'
+  | 'barracks'
+
+export type RoadStyle = 'curved' | 'straight'
+
+export interface MapConfig {
+  width: number
+  height: number
+}
+
+export interface Building {
+  id: string
+  kind: PlaceableKind
+  x: number
+  y: number
+  size: number
+  rotation: number
+}
+
+export interface Point {
+  x: number
+  y: number
+}
+
+export interface Road {
+  id: string
+  points: Point[]
+  closed: boolean
+  style: RoadStyle
+  color: string
+  width: number
+  /** 'wall' shares every mechanic with 'road' (placement, editing, merging) — just a different default palette. */
+  kind: 'road' | 'wall'
+}
+
+/** Shaped identically to Road: an open path renders as a river, a closed one fills in as a lake. */
+export interface Water {
+  id: string
+  points: Point[]
+  closed: boolean
+  style: RoadStyle
+  color: string
+  width: number
+}
