@@ -419,6 +419,12 @@
   position: absolute;
   transform-origin: 50% 50%;
   pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.house-group img {
+  -webkit-user-drag: none;
 }
 
 .tree {
