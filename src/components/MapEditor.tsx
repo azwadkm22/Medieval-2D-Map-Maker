@@ -9,15 +9,24 @@ interface MapEditorProps {
 }
 
 const PLACING_SIZES: Record<PlaceableKind, number> = {
-  house_square: 40,
   house_cottage: 44,
-  house_round: 36,
   tree: 20,
   large_tree: 36,
   well: 22,
   fountain: 26,
   watchtower: 34,
   barracks: 56,
+  archery_range: 44,
+  bakery: 44,
+  barracks_hall: 44,
+  herbalist: 44,
+  mill: 44,
+  smith: 44,
+  stable: 44,
+  tavern: 44,
+  trader: 44,
+  training: 44,
+  wizard: 44,
 }
 const ZOOM_LEVELS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3]
 
@@ -50,7 +59,7 @@ export default function MapEditor({ mapConfig, onReset }: MapEditorProps) {
   const [wallWidth, setWallWidth] = useState(20)
   const [wallStyle, setWallStyle] = useState<RoadStyle>('straight')
 
-  const [placingKind, setPlacingKind] = useState<PlaceableKind>('house_square')
+  const [placingKind, setPlacingKind] = useState<PlaceableKind>('house_cottage')
 
   const [buildings, setBuildings] = useState<Building[]>([])
   const [selectedBuildingId, setSelectedBuildingId] = useState<string | null>(null)
@@ -95,7 +104,7 @@ export default function MapEditor({ mapConfig, onReset }: MapEditorProps) {
     else if (next === 'road') setTool('road')
     else if (next === 'water') setTool('water')
     else if (next === 'buildings') {
-      setPlacingKind('house_square')
+      setPlacingKind('house_cottage')
       setTool('house')
     } else if (next === 'nature') {
       setPlacingKind('tree')

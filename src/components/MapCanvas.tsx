@@ -7,8 +7,10 @@ import { getFootprint } from './House'
 import type { Building, PlaceableKind, Road, RoadStyle, Tool, Water } from '../types'
 import { smoothPathToSvgD, straightPathToSvgD, strokeSmoothPath, strokeStraightPath } from '../lib/spline'
 import { darkenHex } from '../lib/color'
+import { BUILDING_ICONS } from '../lib/buildingIcons'
+import { loadImage } from '../lib/imageCache'
 
-function drawBuilding(ctx: CanvasRenderingContext2D, building: Building) {
+function drawBuilding(ctx: CanvasRenderingContext2D, building: Building, icons: Map<string, HTMLImageElement>) {
   const { width, height } = getFootprint(building.kind, building.size)
   const half = building.size / 2
 
@@ -16,6 +18,19 @@ function drawBuilding(ctx: CanvasRenderingContext2D, building: Building) {
   ctx.translate(building.x, building.y)
   ctx.rotate((building.rotation * Math.PI) / 180)
   ctx.lineWidth = 2
+
+  const iconSrc = BUILDING_ICONS[building.kind]
+  const icon = iconSrc ? icons.get(iconSrc) : undefined
+  if (icon) {
+    ctx.fillStyle = '#d9c9a0'
+    ctx.strokeStyle = '#8a6a4a'
+    ctx.fillRect(-width / 2, -height / 2, width, height)
+    ctx.strokeRect(-width / 2, -height / 2, width, height)
+    const iconSize = building.size * 0.68
+    ctx.drawImage(icon, -iconSize / 2, -iconSize / 2, iconSize, iconSize)
+    ctx.restore()
+    return
+  }
 
   switch (building.kind) {
     case 'tree':
@@ -39,15 +54,6 @@ function drawBuilding(ctx: CanvasRenderingContext2D, building: Building) {
       ctx.lineTo(0, -height / 2)
       ctx.closePath()
       ctx.fill()
-      break
-    case 'house_round':
-      ctx.fillStyle = '#c9a876'
-      ctx.strokeStyle = '#5a4a2a'
-      ctx.lineWidth = 3
-      ctx.beginPath()
-      ctx.arc(0, 0, half, 0, Math.PI * 2)
-      ctx.fill()
-      ctx.stroke()
       break
     case 'well':
       ctx.fillStyle = '#9a9a9a'
@@ -90,7 +96,6 @@ function drawBuilding(ctx: CanvasRenderingContext2D, building: Building) {
       ctx.fillRect(-width / 2, -height / 2, width, height)
       ctx.strokeRect(-width / 2, -height / 2, width, height)
       break
-    case 'house_square':
     default:
       ctx.fillStyle = '#8a5a34'
       ctx.strokeStyle = '#4a3220'
@@ -141,7 +146,7 @@ export interface MapCanvasHandle {
   cancelRoad: () => void
   finishWater: () => void
   cancelWater: () => void
-  exportPNG: () => void
+  exportPNG: () => Promise<void>
 }
 
 const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function MapCanvas(
@@ -189,7 +194,7 @@ const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function MapCanvas
     cancelRoad: () => roadLayerRef.current?.cancelRoad(),
     finishWater: () => waterLayerRef.current?.finishWater(),
     cancelWater: () => waterLayerRef.current?.cancelWater(),
-    exportPNG: () => {
+    exportPNG: async () => {
       const terrainCanvas = terrainRef.current?.getCanvas()
       if (!terrainCanvas) return
 
@@ -198,6 +203,10 @@ const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function MapCanvas
       output.height = height
       const ctx = output.getContext('2d')
       if (!ctx) return
+
+      const iconSrcs = [...new Set(buildings.map((b) => BUILDING_ICONS[b.kind]).filter((src): src is string => !!src))]
+      const loadedIcons = await Promise.all(iconSrcs.map((src) => loadImage(src)))
+      const icons = new Map(iconSrcs.map((src, i) => [src, loadedIcons[i]]))
 
       ctx.drawImage(terrainCanvas, 0, 0)
 
@@ -223,7 +232,7 @@ const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function MapCanvas
       }
 
       for (const building of buildings) {
-        drawBuilding(ctx, building)
+        drawBuilding(ctx, building, icons)
       }
 
       const link = document.createElement('a')

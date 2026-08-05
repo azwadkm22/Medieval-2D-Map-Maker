@@ -1,15 +1,24 @@
 export type Tool = 'select' | 'brush' | 'bucket' | 'road' | 'house' | 'water' | 'wall'
 
 export type PlaceableKind =
-  | 'house_square'
   | 'house_cottage'
-  | 'house_round'
   | 'tree'
   | 'large_tree'
   | 'well'
   | 'fountain'
   | 'watchtower'
   | 'barracks'
+  | 'archery_range'
+  | 'bakery'
+  | 'barracks_hall'
+  | 'herbalist'
+  | 'mill'
+  | 'smith'
+  | 'stable'
+  | 'tavern'
+  | 'trader'
+  | 'training'
+  | 'wizard'
 
 export type RoadStyle = 'curved' | 'straight'
 

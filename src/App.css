@@ -161,12 +161,10 @@
   background: #eaf5ea;
 }
 
-.house-swatch {
+.option-icon {
   width: 18px;
   height: 18px;
-  background: #8a5a34;
-  border: 2px solid #4a3220;
-  border-radius: 2px;
+  object-fit: contain;
   flex-shrink: 0;
 }
 
@@ -185,15 +183,6 @@
   background: #c9a876;
   border: 2px solid #6b3a2a;
   border-radius: 2px;
-  flex-shrink: 0;
-}
-
-.round-swatch {
-  width: 18px;
-  height: 18px;
-  background: #c9a876;
-  border: 2px solid #5a4a2a;
-  border-radius: 50%;
   flex-shrink: 0;
 }
 
@@ -432,15 +421,6 @@
   pointer-events: none;
 }
 
-.house {
-  position: absolute;
-  inset: 0;
-  background: #8a5a34;
-  border: 2px solid #4a3220;
-  border-radius: 2px;
-  cursor: grab;
-}
-
 .tree {
   position: absolute;
   inset: 0;
@@ -450,14 +430,13 @@
   cursor: grab;
 }
 
-.house.selected,
 .tree.selected,
 .cottage.selected,
-.house-round.selected,
 .well.selected,
 .fountain.selected,
 .watchtower.selected,
-.barracks.selected {
+.barracks.selected,
+.icon-building.selected {
   outline: 2px dashed #2f7d32;
   outline-offset: 2px;
 }
@@ -490,13 +469,24 @@
   border-radius: 2px;
 }
 
-.house-round {
+/* ---------- Icon-badge buildings (shops, professions) ---------- */
+.icon-building {
   position: absolute;
   inset: 0;
-  border-radius: 50%;
-  background: #c9a876;
-  border: 3px solid #5a4a2a;
+  background: #d9c9a0;
+  border: 2px solid #8a6a4a;
+  border-radius: 6px;
   cursor: grab;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.icon-building img {
+  width: 68%;
+  height: 68%;
+  object-fit: contain;
+  pointer-events: none;
 }
 
 /* ---------- Wells & fountains ---------- */

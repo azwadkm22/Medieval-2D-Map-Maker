@@ -1,4 +1,5 @@
 import type { Building, PlaceableKind } from '../types'
+import { BUILDING_ICONS } from '../lib/buildingIcons'
 
 interface HouseProps {
   building: Building
@@ -15,6 +16,7 @@ export function getFootprint(kind: PlaceableKind, size: number): { width: number
 export default function House({ building, selected, interactive, onPointerDown, onRotateHandleDown }: HouseProps) {
   const { width, height } = getFootprint(building.kind, building.size)
   const selectedClass = selected ? ' selected' : ''
+  const icon = BUILDING_ICONS[building.kind]
   const shapeProps = {
     style: { pointerEvents: interactive ? ('auto' as const) : ('none' as const) },
     onPointerDown: (e: React.PointerEvent<HTMLDivElement>) => onPointerDown(e, building.id),
@@ -31,7 +33,11 @@ export default function House({ building, selected, interactive, onPointerDown, 
         transform: `rotate(${building.rotation}deg)`,
       }}
     >
-      {building.kind === 'house_square' && <div className={`house${selectedClass}`} {...shapeProps} />}
+      {icon && (
+        <div className={`icon-building${selectedClass}`} {...shapeProps}>
+          <img src={icon} alt="" draggable={false} />
+        </div>
+      )}
 
       {building.kind === 'house_cottage' && (
         <div className={`cottage${selectedClass}`} {...shapeProps}>
@@ -39,8 +45,6 @@ export default function House({ building, selected, interactive, onPointerDown, 
           <div className="cottage-body" />
         </div>
       )}
-
-      {building.kind === 'house_round' && <div className={`house-round${selectedClass}`} {...shapeProps} />}
 
       {(building.kind === 'tree' || building.kind === 'large_tree') && (
         <div className={`tree${selectedClass}`} {...shapeProps} />

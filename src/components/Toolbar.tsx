@@ -1,4 +1,5 @@
 import type { PlaceableKind, RoadStyle, Tool } from '../types'
+import { BUILDING_ICONS } from '../lib/buildingIcons'
 
 export type Category = 'select' | 'land' | 'road' | 'water' | 'buildings' | 'nature' | 'fortifications'
 
@@ -8,11 +9,20 @@ const WATER_COLORS = ['#3a7ca8', '#2f6690', '#5fa8d3', '#89c2d9', '#1b4965']
 const WALL_COLORS = ['#8a8a8a', '#6b6b6b', '#a89878']
 
 const BUILDING_TYPES: { kind: PlaceableKind; label: string }[] = [
-  { kind: 'house_square', label: 'Square House' },
   { kind: 'house_cottage', label: 'Cottage' },
-  { kind: 'house_round', label: 'Round Hut' },
   { kind: 'well', label: 'Well' },
   { kind: 'fountain', label: 'Fountain' },
+  { kind: 'bakery', label: 'Bakery' },
+  { kind: 'tavern', label: 'Tavern' },
+  { kind: 'smith', label: 'Blacksmith' },
+  { kind: 'mill', label: 'Mill' },
+  { kind: 'trader', label: 'Trading Post' },
+  { kind: 'herbalist', label: 'Herbalist' },
+  { kind: 'stable', label: 'Stable' },
+  { kind: 'wizard', label: 'Wizard Tower' },
+  { kind: 'training', label: 'Training Grounds' },
+  { kind: 'archery_range', label: 'Archery Range' },
+  { kind: 'barracks_hall', label: 'Barracks' },
 ]
 
 const NATURE_TYPES: { kind: PlaceableKind; label: string }[] = [
@@ -25,10 +35,8 @@ const FORTIFICATION_TYPES: { kind: PlaceableKind; label: string }[] = [
   { kind: 'barracks', label: 'Barracks' },
 ]
 
-const SWATCH_CLASS: Record<PlaceableKind, string> = {
-  house_square: 'house-swatch',
+const SWATCH_CLASS: Partial<Record<PlaceableKind, string>> = {
   house_cottage: 'cottage-swatch',
-  house_round: 'round-swatch',
   tree: 'tree-swatch',
   large_tree: 'tree-swatch',
   well: 'well-swatch',
@@ -138,7 +146,11 @@ export default function Toolbar({
             onToolChange('house')
           }}
         >
-          <span className={SWATCH_CLASS[item.kind]} />
+          {BUILDING_ICONS[item.kind] ? (
+            <img className="option-icon" src={BUILDING_ICONS[item.kind]} alt="" />
+          ) : (
+            <span className={SWATCH_CLASS[item.kind]} />
+          )}
           {item.label}
         </button>
       ))}
