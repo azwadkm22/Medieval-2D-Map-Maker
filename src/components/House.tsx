@@ -1,5 +1,6 @@
 import type { Building, PlaceableKind } from '../types'
-import { BUILDING_ICONS } from '../lib/buildingIcons'
+import { BUILDING_ICONS, BUILDING_PLATE_COLORS } from '../lib/buildingIcons'
+import { darkenHex } from '../lib/color'
 
 interface HouseProps {
   building: Building
@@ -17,9 +18,20 @@ export default function House({ building, selected, interactive, onPointerDown, 
   const { width, height } = getFootprint(building.kind, building.size)
   const selectedClass = selected ? ' selected' : ''
   const icon = BUILDING_ICONS[building.kind]
+  const plateColor = BUILDING_PLATE_COLORS[building.kind]
   const shapeProps = {
     style: { pointerEvents: interactive ? ('auto' as const) : ('none' as const) },
     onPointerDown: (e: React.PointerEvent<HTMLDivElement>) => onPointerDown(e, building.id),
+  }
+  const plateProps = {
+    style: {
+      pointerEvents: shapeProps.style.pointerEvents,
+      ...(plateColor && {
+        background: plateColor.bg,
+        borderColor: plateColor.border ?? darkenHex(plateColor.bg, 0.3),
+      }),
+    },
+    onPointerDown: shapeProps.onPointerDown,
   }
 
   return (
@@ -34,7 +46,7 @@ export default function House({ building, selected, interactive, onPointerDown, 
       }}
     >
       {icon && (
-        <div className={`icon-building${selectedClass}`} {...shapeProps}>
+        <div className={`icon-building${selectedClass}`} {...plateProps}>
           <img src={icon} alt="" draggable={false} />
         </div>
       )}

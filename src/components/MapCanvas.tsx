@@ -7,7 +7,7 @@ import { getFootprint } from './House'
 import type { Building, PlaceableKind, Road, RoadStyle, Tool, Water } from '../types'
 import { smoothPathToSvgD, straightPathToSvgD, strokeSmoothPath, strokeStraightPath } from '../lib/spline'
 import { darkenHex } from '../lib/color'
-import { BUILDING_ICONS } from '../lib/buildingIcons'
+import { BUILDING_ICONS, BUILDING_PLATE_COLORS } from '../lib/buildingIcons'
 import { loadImage } from '../lib/imageCache'
 
 function drawBuilding(ctx: CanvasRenderingContext2D, building: Building, icons: Map<string, HTMLImageElement>) {
@@ -22,8 +22,9 @@ function drawBuilding(ctx: CanvasRenderingContext2D, building: Building, icons: 
   const iconSrc = BUILDING_ICONS[building.kind]
   const icon = iconSrc ? icons.get(iconSrc) : undefined
   if (icon) {
-    ctx.fillStyle = '#d9c9a0'
-    ctx.strokeStyle = '#8a6a4a'
+    const plateColor = BUILDING_PLATE_COLORS[building.kind]
+    ctx.fillStyle = plateColor?.bg ?? '#d9c9a0'
+    ctx.strokeStyle = plateColor?.border ?? (plateColor ? darkenHex(plateColor.bg, 0.3) : '#8a6a4a')
     ctx.fillRect(-width / 2, -height / 2, width, height)
     ctx.strokeRect(-width / 2, -height / 2, width, height)
     const iconSize = building.size * 0.68
