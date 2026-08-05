@@ -16,7 +16,7 @@ const BUILDING_TYPES: { kind: PlaceableKind; label: string }[] = [
   { kind: 'tavern', label: 'Tavern' },
   { kind: 'smith', label: 'Blacksmith' },
   { kind: 'mill', label: 'Mill' },
-  { kind: 'trader', label: 'Trading Post' },
+  { kind: 'trader', label: 'Trader' },
   { kind: 'herbalist', label: 'Herbalist' },
   { kind: 'stable', label: 'Stable' },
   { kind: 'wizard', label: 'Wizard Tower' },
