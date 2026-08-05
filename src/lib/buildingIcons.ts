@@ -13,6 +13,7 @@ export const BUILDING_ICONS: Partial<Record<PlaceableKind, string>> = {
   trader: '/building_icons/trader.png',
   training: '/building_icons/training.png',
   wizard: '/building_icons/wizard.png',
+  watchtower: '/building_icons/tower.png',
 }
 
 /** Background (and optional explicit border) for each icon building's plate. Border defaults to a darkened shade of the background when omitted. */
@@ -28,4 +29,5 @@ export const BUILDING_PLATE_COLORS: Partial<Record<PlaceableKind, { bg: string; 
   training: { bg: '#c2703a' },
   trader: { bg: '#d9b84a' },
   barracks_hall: { bg: '#8a4a4a' },
+  watchtower: { bg: '#6b6b6b' },
 }

@@ -37,7 +37,6 @@ const SWATCH_CLASS: Partial<Record<PlaceableKind, string>> = {
   large_tree: 'tree-swatch',
   well: 'well-swatch',
   fountain: 'fountain-swatch',
-  watchtower: 'watchtower-swatch',
 }
 
 interface ToolbarProps {

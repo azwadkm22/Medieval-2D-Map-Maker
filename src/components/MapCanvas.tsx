@@ -84,13 +84,6 @@ function drawBuilding(ctx: CanvasRenderingContext2D, building: Building, icons: 
       ctx.arc(0, 0, half * 0.3, 0, Math.PI * 2)
       ctx.fill()
       break
-    case 'watchtower':
-      ctx.fillStyle = '#6b6b6b'
-      ctx.strokeStyle = '#3a3a3a'
-      ctx.lineWidth = 3
-      ctx.fillRect(-half, -half, building.size, building.size)
-      ctx.strokeRect(-half, -half, building.size, building.size)
-      break
     default:
       ctx.fillStyle = '#8a5a34'
       ctx.strokeStyle = '#4a3220'

@@ -76,8 +76,6 @@ export default function House({ building, selected, interactive, onPointerDown, 
         </div>
       )}
 
-      {building.kind === 'watchtower' && <div className={`watchtower${selectedClass}`} {...shapeProps} />}
-
       {selected && interactive && (
         <>
           <div className="rotate-line" />
