@@ -15,7 +15,6 @@ const PLACING_SIZES: Record<PlaceableKind, number> = {
   well: 22,
   fountain: 26,
   watchtower: 34,
-  barracks: 56,
   archery_range: 44,
   bakery: 44,
   barracks_hall: 44,
@@ -109,9 +108,8 @@ export default function MapEditor({ mapConfig, onReset }: MapEditorProps) {
     } else if (next === 'nature') {
       setPlacingKind('tree')
       setTool('house')
-    } else if (next === 'fortifications') {
-      setPlacingKind('watchtower')
-      setTool('house')
+    } else if (next === 'wall') {
+      setTool('select')
     }
   }
 

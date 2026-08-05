@@ -1,7 +1,7 @@
 import type { PlaceableKind, RoadStyle, Tool } from '../types'
 import { BUILDING_ICONS } from '../lib/buildingIcons'
 
-export type Category = 'select' | 'land' | 'road' | 'water' | 'buildings' | 'nature' | 'fortifications'
+export type Category = 'select' | 'land' | 'road' | 'water' | 'buildings' | 'nature' | 'wall'
 
 const LAND_COLORS = ['#3f7a3a', '#5c9a52', '#6fa85e', '#4fae9a', '#d9c46a']
 const ROAD_COLORS = ['#c9b27c', '#a98c5c', '#8d8d8d']
@@ -23,16 +23,12 @@ const BUILDING_TYPES: { kind: PlaceableKind; label: string }[] = [
   { kind: 'training', label: 'Training Grounds' },
   { kind: 'archery_range', label: 'Archery Range' },
   { kind: 'barracks_hall', label: 'Barracks' },
+  { kind: 'watchtower', label: 'Watchtower' },
 ]
 
 const NATURE_TYPES: { kind: PlaceableKind; label: string }[] = [
   { kind: 'tree', label: 'Tree' },
   { kind: 'large_tree', label: 'Large Tree' },
-]
-
-const FORTIFICATION_TYPES: { kind: PlaceableKind; label: string }[] = [
-  { kind: 'watchtower', label: 'Watchtower' },
-  { kind: 'barracks', label: 'Barracks' },
 ]
 
 const SWATCH_CLASS: Partial<Record<PlaceableKind, string>> = {
@@ -42,7 +38,6 @@ const SWATCH_CLASS: Partial<Record<PlaceableKind, string>> = {
   well: 'well-swatch',
   fountain: 'fountain-swatch',
   watchtower: 'watchtower-swatch',
-  barracks: 'barracks-swatch',
 }
 
 interface ToolbarProps {
@@ -176,9 +171,9 @@ export default function Toolbar({
           onClick={() => onCategoryChange('nature')}
         />
         <CategoryButton
-          label="Fortifications"
-          active={category === 'fortifications'}
-          onClick={() => onCategoryChange('fortifications')}
+          label="Wall"
+          active={category === 'wall'}
+          onClick={() => onCategoryChange('wall')}
         />
         <CategoryButton
           label="Road"
@@ -241,12 +236,8 @@ export default function Toolbar({
         </div>
       )}
 
-      {category === 'fortifications' && (
+      {category === 'wall' && (
         <div className="sub-panel">
-          <h3>Fortifications</h3>
-          <p className="hint">Pick a building, then click the map to place it.</p>
-          {placeableButtons(FORTIFICATION_TYPES)}
-
           <h3>Wall</h3>
           <p className="hint">
             Click to lay down points, then finish, same as a road. Once finished, switch to Select

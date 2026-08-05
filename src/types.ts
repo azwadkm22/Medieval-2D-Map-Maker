@@ -7,7 +7,6 @@ export type PlaceableKind =
   | 'well'
   | 'fountain'
   | 'watchtower'
-  | 'barracks'
   | 'archery_range'
   | 'bakery'
   | 'barracks_hall'

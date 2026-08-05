@@ -213,15 +213,6 @@
   flex-shrink: 0;
 }
 
-.barracks-swatch {
-  width: 18px;
-  height: 18px;
-  background: #8a5a4a;
-  border: 2px solid #5a352a;
-  border-radius: 2px;
-  flex-shrink: 0;
-}
-
 .swatch-row {
   display: flex;
   flex-wrap: wrap;
@@ -441,7 +432,6 @@
 .well.selected,
 .fountain.selected,
 .watchtower.selected,
-.barracks.selected,
 .icon-building.selected {
   outline: 2px dashed #2f7d32;
   outline-offset: 2px;
@@ -546,22 +536,12 @@
   background: #8a8a8a;
 }
 
-/* ---------- Fortifications ---------- */
 .watchtower {
   position: absolute;
   inset: 0;
   border-radius: 6px;
   background: #6b6b6b;
   border: 3px solid #3a3a3a;
-  cursor: grab;
-}
-
-.barracks {
-  position: absolute;
-  inset: 0;
-  border-radius: 2px;
-  background: #8a5a4a;
-  border: 2px solid #5a352a;
   cursor: grab;
 }
 

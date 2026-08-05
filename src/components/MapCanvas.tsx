@@ -11,7 +11,7 @@ import { BUILDING_ICONS, BUILDING_PLATE_COLORS } from '../lib/buildingIcons'
 import { loadImage } from '../lib/imageCache'
 
 function drawBuilding(ctx: CanvasRenderingContext2D, building: Building, icons: Map<string, HTMLImageElement>) {
-  const { width, height } = getFootprint(building.kind, building.size)
+  const { width, height } = getFootprint(building.size)
   const half = building.size / 2
 
   ctx.save()
@@ -90,12 +90,6 @@ function drawBuilding(ctx: CanvasRenderingContext2D, building: Building, icons: 
       ctx.lineWidth = 3
       ctx.fillRect(-half, -half, building.size, building.size)
       ctx.strokeRect(-half, -half, building.size, building.size)
-      break
-    case 'barracks':
-      ctx.fillStyle = '#8a5a4a'
-      ctx.strokeStyle = '#5a352a'
-      ctx.fillRect(-width / 2, -height / 2, width, height)
-      ctx.strokeRect(-width / 2, -height / 2, width, height)
       break
     default:
       ctx.fillStyle = '#8a5a34'

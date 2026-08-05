@@ -1,4 +1,4 @@
-import type { Building, PlaceableKind } from '../types'
+import type { Building } from '../types'
 import { BUILDING_ICONS, BUILDING_PLATE_COLORS } from '../lib/buildingIcons'
 import { darkenHex } from '../lib/color'
 
@@ -10,12 +10,12 @@ interface HouseProps {
   onRotateHandleDown: (e: React.PointerEvent<HTMLDivElement>, id: string) => void
 }
 
-export function getFootprint(kind: PlaceableKind, size: number): { width: number; height: number } {
-  return kind === 'barracks' ? { width: size * 1.6, height: size } : { width: size, height: size }
+export function getFootprint(size: number): { width: number; height: number } {
+  return { width: size, height: size }
 }
 
 export default function House({ building, selected, interactive, onPointerDown, onRotateHandleDown }: HouseProps) {
-  const { width, height } = getFootprint(building.kind, building.size)
+  const { width, height } = getFootprint(building.size)
   const selectedClass = selected ? ' selected' : ''
   const icon = BUILDING_ICONS[building.kind]
   const plateColor = BUILDING_PLATE_COLORS[building.kind]
@@ -77,8 +77,6 @@ export default function House({ building, selected, interactive, onPointerDown, 
       )}
 
       {building.kind === 'watchtower' && <div className={`watchtower${selectedClass}`} {...shapeProps} />}
-
-      {building.kind === 'barracks' && <div className={`barracks${selectedClass}`} {...shapeProps} />}
 
       {selected && interactive && (
         <>
