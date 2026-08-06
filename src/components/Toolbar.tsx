@@ -84,6 +84,8 @@ interface ToolbarProps {
   onDeleteSelected: () => void
   selectedRotation: number | null
   onResetRotation: () => void
+  selectedPathWidth: number | null
+  onSelectedPathWidthChange: (n: number) => void
 }
 
 export default function Toolbar({
@@ -125,6 +127,8 @@ export default function Toolbar({
   onDeleteSelected,
   selectedRotation,
   onResetRotation,
+  selectedPathWidth,
+  onSelectedPathWidthChange,
 }: ToolbarProps) {
   const placeableButtons = (items: { kind: PlaceableKind; label: string }[]) => (
     <div className="option-grid">
@@ -216,6 +220,18 @@ export default function Toolbar({
           >
             Reset rotation
           </button>
+          {selectedPathWidth !== null && (
+            <label className="slider-label">
+              Width
+              <input
+                type="range"
+                min={4}
+                max={60}
+                value={selectedPathWidth}
+                onChange={(e) => onSelectedPathWidthChange(Number(e.target.value))}
+              />
+            </label>
+          )}
         </div>
       )}
 

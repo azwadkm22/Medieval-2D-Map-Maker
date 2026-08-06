@@ -157,6 +157,22 @@ export default function MapEditor({ mapConfig, onReset }: MapEditorProps) {
     setBuildings((bs) => bs.map((b) => (b.id === selectedBuildingId ? { ...b, rotation: 0 } : b)))
   }
 
+  // Width editing is only offered for plain roads and water here — not walls, which keep their
+  // own dedicated width control in the Wall panel.
+  const selectedPlainRoad = selectedRoadId
+    ? (roads.find((r) => r.id === selectedRoadId && r.kind === 'road') ?? null)
+    : null
+  const selectedWater = selectedWaterId ? (waterBodies.find((w) => w.id === selectedWaterId) ?? null) : null
+  const selectedPathWidth = selectedPlainRoad?.width ?? selectedWater?.width ?? null
+
+  const handleSelectedPathWidthChange = (width: number) => {
+    if (selectedPlainRoad) {
+      setRoads((rs) => rs.map((r) => (r.id === selectedPlainRoad.id ? { ...r, width } : r)))
+    } else if (selectedWater) {
+      setWaterBodies((ws) => ws.map((w) => (w.id === selectedWater.id ? { ...w, width } : w)))
+    }
+  }
+
   return (
     <div className="app-shell">
       <Toolbar
@@ -198,6 +214,8 @@ export default function MapEditor({ mapConfig, onReset }: MapEditorProps) {
         onDeleteSelected={handleDeleteSelected}
         selectedRotation={selectedBuilding?.rotation ?? null}
         onResetRotation={handleResetRotation}
+        selectedPathWidth={selectedPathWidth}
+        onSelectedPathWidthChange={handleSelectedPathWidthChange}
       />
 
       <div className="main-area">
