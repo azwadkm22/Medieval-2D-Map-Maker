@@ -315,6 +315,18 @@ export default function Toolbar({
               Cancel
             </button>
           </div>
+
+          <button
+            type="button"
+            className={tool === 'gate' ? 'option-button selected' : 'option-button'}
+            onClick={() => onToolChange('gate')}
+          >
+            Place Gate
+          </button>
+          <p className="hint">
+            With Place Gate active, click a spot on an already-built wall to open a gate there —
+            click the same spot again to close it back up.
+          </p>
         </div>
       )}
 

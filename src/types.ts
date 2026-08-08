@@ -1,4 +1,4 @@
-export type Tool = 'select' | 'brush' | 'bucket' | 'road' | 'house' | 'water' | 'wall'
+export type Tool = 'select' | 'brush' | 'bucket' | 'road' | 'house' | 'water' | 'wall' | 'gate'
 
 export type PlaceableKind =
   | 'house_cottage'
@@ -49,6 +49,8 @@ export interface Road {
   width: number
   /** 'wall' shares every mechanic with 'road' (placement, editing, merging) — just a different default palette. */
   kind: 'road' | 'wall'
+  /** Indices of segments (between points[i] and points[i+1], wrapping if closed) rendered as an open gate. Only ever populated for walls. */
+  gateSegments: number[]
 }
 
 /** Shaped identically to Road: an open path renders as a river, a closed one fills in as a lake. */

@@ -563,3 +563,7 @@
   cursor: grab;
   pointer-events: auto;
 }
+
+.road-point-handle.focused {
+  background: #2f7d32;
+}

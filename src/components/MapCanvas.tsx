@@ -10,6 +10,9 @@ import { darkenHex } from '../lib/color'
 import { BUILDING_ICONS, BUILDING_PLATE_COLORS } from '../lib/buildingIcons'
 import { loadImage } from '../lib/imageCache'
 
+const GATE_PILLAR_RADIUS_FACTOR = 0.7
+const WALL_BORDER_WIDTH = 3
+
 function drawBuilding(ctx: CanvasRenderingContext2D, building: Building, icons: Map<string, HTMLImageElement>) {
   const { width, height } = getFootprint(building.size)
   const half = building.size / 2
@@ -215,8 +218,43 @@ const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function MapCanvas
       }
 
       for (const road of roads) {
-        const strokeFn = road.style === 'straight' ? strokeStraightPath : strokeSmoothPath
-        strokeFn(ctx, road.points, { color: road.color, width: road.width, closed: road.closed })
+        const gaps = road.gateSegments.length ? new Set(road.gateSegments) : undefined
+        const d =
+          road.style === 'straight'
+            ? straightPathToSvgD(road.points, road.closed, gaps)
+            : smoothPathToSvgD(road.points, road.closed, gaps)
+        const path2d = new Path2D(d)
+        ctx.lineCap = 'round'
+        ctx.lineJoin = 'round'
+        if (road.kind === 'wall') {
+          ctx.strokeStyle = darkenHex(road.color)
+          ctx.lineWidth = road.width + WALL_BORDER_WIDTH * 2
+          ctx.stroke(path2d)
+        }
+        ctx.strokeStyle = road.color
+        ctx.lineWidth = road.width
+        ctx.stroke(path2d)
+
+        if (road.kind === 'wall' && road.gateSegments.length) {
+          const n = road.points.length
+          const pillarIndices = new Set<number>()
+          for (const i of road.gateSegments) {
+            pillarIndices.add(i % n)
+            pillarIndices.add((i + 1) % n)
+          }
+          const radius = road.width * GATE_PILLAR_RADIUS_FACTOR
+          ctx.fillStyle = road.color
+          ctx.strokeStyle = darkenHex(road.color)
+          ctx.lineWidth = WALL_BORDER_WIDTH
+          for (const i of pillarIndices) {
+            const p = road.points[i]
+            if (!p) continue
+            ctx.beginPath()
+            ctx.arc(p.x, p.y, radius, 0, Math.PI * 2)
+            ctx.fill()
+            ctx.stroke()
+          }
+        }
       }
 
       for (const building of buildings) {

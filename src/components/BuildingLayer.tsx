@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import House from './House'
 import type { Building, PlaceableKind, Point, Road, Tool, Water } from '../types'
 import { nearestPointOnPath, nearestSegmentIndex, pointInPolygon, sampleRoadPath } from '../lib/spline'
@@ -59,6 +59,19 @@ function distanceToPath(point: Point, path: Pick<Road, 'points' | 'closed' | 'st
   return nearestPointOnPath(point, sampleRoadPath(path.points, path.closed, path.style)).distance
 }
 
+/** Shifts gate segment indices to follow a point inserted at `insertAt` (splits that segment). */
+function shiftGatesForInsert(gateSegments: number[], insertAt: number): number[] {
+  return gateSegments.map((g) => (g >= insertAt ? g + 1 : g))
+}
+
+/** Drops gates on the two segments touching a removed point, and shifts the rest to follow. */
+function shiftGatesForDelete(gateSegments: number[], removedIndex: number, closed: boolean, oldLength: number): number[] {
+  const prevSegment = closed ? (removedIndex - 1 + oldLength) % oldLength : removedIndex - 1
+  return gateSegments
+    .filter((g) => g !== removedIndex && g !== prevSegment)
+    .map((g) => (g > removedIndex ? g - 1 : g))
+}
+
 /** A closed, filled water body is hit by clicking anywhere inside it, not just near its shore. */
 function hitsClosedFill(point: Point, water: Water): boolean {
   return pointInPolygon(point, sampleRoadPath(water.points, water.closed, water.style))
@@ -91,18 +104,35 @@ export default function BuildingLayer({
   const roadDragRef = useRef<PathDragState | null>(null)
   const waterPointDragRef = useRef<PathPointDragState | null>(null)
   const waterDragRef = useRef<PathDragState | null>(null)
+  // Tracks whichever point was last clicked on the selected road/water, so Delete can target
+  // just that point instead of always removing the whole object. Cleared whenever the selected
+  // object, or the whole-object vs. single-point focus, changes.
+  const [selectedRoadPointIndex, setSelectedRoadPointIndex] = useState<number | null>(null)
+  const [selectedWaterPointIndex, setSelectedWaterPointIndex] = useState<number | null>(null)
+  // Houses/handles only respond during select/house tools; the container itself also needs to
+  // capture clicks during the gate tool (which has no handles of its own, just wall hit-testing).
   const interactive = tool === 'select' || tool === 'house'
+  const containerInteractive = interactive || tool === 'gate'
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement)?.tagName === 'INPUT') return
       if (e.key !== 'Delete' && e.key !== 'Backspace') return
+      // Only act while actually in Select mode — otherwise this would delete a leftover
+      // selection from before switching tools (e.g. while mid-placement of a new road).
+      if (tool !== 'select') return
       if (selectedBuildingId) {
         onBuildingsChange(buildings.filter((b) => b.id !== selectedBuildingId))
         onSelectedBuildingIdChange(null)
+      } else if (selectedRoadId && selectedRoadPointIndex !== null) {
+        handleRoadPointDelete(selectedRoadId, selectedRoadPointIndex)
+        setSelectedRoadPointIndex(null)
       } else if (selectedRoadId) {
         onRoadsChange(roads.filter((r) => r.id !== selectedRoadId))
         onSelectedRoadIdChange(null)
+      } else if (selectedWaterId && selectedWaterPointIndex !== null) {
+        handleWaterPointDelete(selectedWaterId, selectedWaterPointIndex)
+        setSelectedWaterPointIndex(null)
       } else if (selectedWaterId) {
         onWaterBodiesChange(waterBodies.filter((w) => w.id !== selectedWaterId))
         onSelectedWaterIdChange(null)
@@ -111,9 +141,12 @@ export default function BuildingLayer({
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
   }, [
+    tool,
     selectedBuildingId,
     selectedRoadId,
+    selectedRoadPointIndex,
     selectedWaterId,
+    selectedWaterPointIndex,
     buildings,
     roads,
     waterBodies,
@@ -129,6 +162,8 @@ export default function BuildingLayer({
     onSelectedBuildingIdChange(null)
     onSelectedRoadIdChange(null)
     onSelectedWaterIdChange(null)
+    setSelectedRoadPointIndex(null)
+    setSelectedWaterPointIndex(null)
   }
 
   const handleContainerPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -150,6 +185,22 @@ export default function BuildingLayer({
       onSelectedBuildingIdChange(newBuilding.id)
       onSelectedRoadIdChange(null)
       onSelectedWaterIdChange(null)
+      setSelectedRoadPointIndex(null)
+      setSelectedWaterPointIndex(null)
+      return
+    }
+
+    if (tool === 'gate') {
+      const wall = roads.find(
+        (road) => road.kind === 'wall' && distanceToPath(point, road) <= road.width / 2 + PATH_HIT_PADDING,
+      )
+      if (wall) {
+        const segmentIndex = nearestSegmentIndex(point, wall.points, wall.closed)
+        const gateSegments = wall.gateSegments.includes(segmentIndex)
+          ? wall.gateSegments.filter((g) => g !== segmentIndex)
+          : [...wall.gateSegments, segmentIndex]
+        onRoadsChange(roads.map((r) => (r.id === wall.id ? { ...r, gateSegments } : r)))
+      }
       return
     }
 
@@ -166,6 +217,7 @@ export default function BuildingLayer({
             originalPoints: road.points.map((p) => ({ ...p })),
             moved: false,
           }
+          setSelectedRoadPointIndex(null)
           return
         }
       }
@@ -184,6 +236,7 @@ export default function BuildingLayer({
               originalPoints: water.points.map((p) => ({ ...p })),
               moved: false,
             }
+            setSelectedWaterPointIndex(null)
             return
           }
         }
@@ -194,6 +247,8 @@ export default function BuildingLayer({
         onSelectedRoadIdChange(hitRoad.id)
         onSelectedBuildingIdChange(null)
         onSelectedWaterIdChange(null)
+        setSelectedRoadPointIndex(null)
+        setSelectedWaterPointIndex(null)
         return
       }
 
@@ -206,6 +261,8 @@ export default function BuildingLayer({
         onSelectedWaterIdChange(hitWater.id)
         onSelectedBuildingIdChange(null)
         onSelectedRoadIdChange(null)
+        setSelectedRoadPointIndex(null)
+        setSelectedWaterPointIndex(null)
         return
       }
 
@@ -221,6 +278,8 @@ export default function BuildingLayer({
     onSelectedBuildingIdChange(id)
     onSelectedRoadIdChange(null)
     onSelectedWaterIdChange(null)
+    setSelectedRoadPointIndex(null)
+    setSelectedWaterPointIndex(null)
     const rect = containerRef.current!.getBoundingClientRect()
     dragRef.current = {
       id,
@@ -235,6 +294,8 @@ export default function BuildingLayer({
     onSelectedBuildingIdChange(id)
     onSelectedRoadIdChange(null)
     onSelectedWaterIdChange(null)
+    setSelectedRoadPointIndex(null)
+    setSelectedWaterPointIndex(null)
     rotateRef.current = { id }
   }
 
@@ -244,6 +305,8 @@ export default function BuildingLayer({
     onSelectedRoadIdChange(roadId)
     onSelectedBuildingIdChange(null)
     onSelectedWaterIdChange(null)
+    setSelectedRoadPointIndex(pointIndex)
+    setSelectedWaterPointIndex(null)
     roadPointDragRef.current = { pathId: roadId, pointIndex }
   }
 
@@ -252,7 +315,8 @@ export default function BuildingLayer({
     if (!road || road.points.length <= 2) return
     const points = road.points.filter((_, i) => i !== pointIndex)
     const closed = points.length < 3 ? false : road.closed
-    onRoadsChange(roads.map((r) => (r.id === roadId ? { ...r, points, closed } : r)))
+    const gateSegments = shiftGatesForDelete(road.gateSegments, pointIndex, road.closed, road.points.length)
+    onRoadsChange(roads.map((r) => (r.id === roadId ? { ...r, points, closed, gateSegments } : r)))
   }
 
   const handleWaterPointDown = (e: React.PointerEvent<HTMLDivElement>, waterId: string, pointIndex: number) => {
@@ -261,6 +325,8 @@ export default function BuildingLayer({
     onSelectedWaterIdChange(waterId)
     onSelectedBuildingIdChange(null)
     onSelectedRoadIdChange(null)
+    setSelectedWaterPointIndex(pointIndex)
+    setSelectedRoadPointIndex(null)
     waterPointDragRef.current = { pathId: waterId, pointIndex }
   }
 
@@ -394,7 +460,9 @@ export default function BuildingLayer({
           const distance = Math.hypot(otherEndpoint.x - draggedPoint.x, otherEndpoint.y - draggedPoint.y)
           if (distance <= PATH_POINT_MERGE_RADIUS) {
             const points = road.points.filter((_, i) => i !== pointIndex)
-            onRoadsChange(roads.map((r) => (r.id === pathId ? { ...r, points, closed: true } : r)))
+            const gateSegments = shiftGatesForDelete(road.gateSegments, pointIndex, road.closed, road.points.length)
+            onRoadsChange(roads.map((r) => (r.id === pathId ? { ...r, points, closed: true, gateSegments } : r)))
+            setSelectedRoadPointIndex(null)
           }
         }
       }
@@ -417,6 +485,7 @@ export default function BuildingLayer({
           if (distance <= PATH_POINT_MERGE_RADIUS) {
             const points = water.points.filter((_, i) => i !== pointIndex)
             onWaterBodiesChange(waterBodies.map((w) => (w.id === pathId ? { ...w, points, closed: true } : w)))
+            setSelectedWaterPointIndex(null)
           }
         }
       }
@@ -432,7 +501,8 @@ export default function BuildingLayer({
             nearestSegmentIndex({ x: roadDrag.startX, y: roadDrag.startY }, road.points, road.closed) + 1
           const points = [...road.points]
           points.splice(insertAt, 0, { x: roadDrag.startX, y: roadDrag.startY })
-          onRoadsChange(roads.map((r) => (r.id === road.id ? { ...r, points } : r)))
+          const gateSegments = shiftGatesForInsert(road.gateSegments, insertAt)
+          onRoadsChange(roads.map((r) => (r.id === road.id ? { ...r, points, gateSegments } : r)))
         }
       }
       roadDragRef.current = null
@@ -462,7 +532,7 @@ export default function BuildingLayer({
     <div
       ref={containerRef}
       className="building-layer"
-      style={{ width, height, pointerEvents: interactive ? 'auto' : 'none' }}
+      style={{ width, height, pointerEvents: containerInteractive ? 'auto' : 'none' }}
       onPointerDown={handleContainerPointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={stopInteraction}
@@ -482,12 +552,13 @@ export default function BuildingLayer({
       {selectedRoad?.points.map((p, i) => (
         <div
           key={i}
-          className="road-point-handle"
+          className={i === selectedRoadPointIndex ? 'road-point-handle focused' : 'road-point-handle'}
           style={{ left: p.x, top: p.y }}
           onPointerDown={(e) => handleRoadPointDown(e, selectedRoad.id, i)}
           onDoubleClick={(e) => {
             e.stopPropagation()
             handleRoadPointDelete(selectedRoad.id, i)
+            setSelectedRoadPointIndex(null)
           }}
         />
       ))}
@@ -495,11 +566,12 @@ export default function BuildingLayer({
       {selectedWater?.points.map((p, i) => (
         <div
           key={i}
-          className="road-point-handle"
+          className={i === selectedWaterPointIndex ? 'road-point-handle focused' : 'road-point-handle'}
           style={{ left: p.x, top: p.y }}
           onPointerDown={(e) => handleWaterPointDown(e, selectedWater.id, i)}
           onDoubleClick={(e) => {
             e.stopPropagation()
+            setSelectedWaterPointIndex(null)
             handleWaterPointDelete(selectedWater.id, i)
           }}
         />

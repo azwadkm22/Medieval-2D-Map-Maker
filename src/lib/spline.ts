@@ -62,20 +62,35 @@ export function strokeStraightPath(
   ctx.restore()
 }
 
-/** Builds an SVG path `d` string for the same Catmull-Rom curve strokeSmoothPath draws. */
-export function smoothPathToSvgD(points: Point[], closed = false): string {
+/**
+ * Builds an SVG path `d` string for the same Catmull-Rom curve strokeSmoothPath draws.
+ * `gapSegments`, if given, are segment indices (points[i] to points[i+1], wrapping if closed)
+ * to skip — used to render an open gate in a wall — starting a fresh subpath on the far side.
+ */
+export function smoothPathToSvgD(points: Point[], closed = false, gapSegments?: Set<number>): string {
   if (points.length < 2) return ''
   const n = points.length
   const isClosed = closed && n >= 3
 
-  let d = `M ${points[0].x} ${points[0].y}`
+  let d = ''
+  let needMove = true
   const segmentCount = isClosed ? n : n - 1
   for (let i = 0; i < segmentCount; i++) {
-    const p0 = isClosed ? points[(i - 1 + n) % n] : (points[i - 1] ?? points[i])
     const p1 = points[i % n]
     const p2 = points[(i + 1) % n]
-    const p3 = isClosed ? points[(i + 2) % n] : (points[i + 2] ?? p2)
 
+    if (gapSegments?.has(i)) {
+      needMove = true
+      continue
+    }
+
+    if (needMove) {
+      d += `${d ? ' ' : ''}M ${p1.x} ${p1.y}`
+      needMove = false
+    }
+
+    const p0 = isClosed ? points[(i - 1 + n) % n] : (points[i - 1] ?? points[i])
+    const p3 = isClosed ? points[(i + 2) % n] : (points[i + 2] ?? p2)
     const cp1 = { x: p1.x + (p2.x - p0.x) / 6, y: p1.y + (p2.y - p0.y) / 6 }
     const cp2 = { x: p2.x - (p3.x - p1.x) / 6, y: p2.y - (p3.y - p1.y) / 6 }
 
@@ -84,12 +99,34 @@ export function smoothPathToSvgD(points: Point[], closed = false): string {
   return d
 }
 
-/** Builds an SVG path `d` string for the same straight-segment path strokeStraightPath draws. */
-export function straightPathToSvgD(points: Point[], closed = false): string {
+/**
+ * Builds an SVG path `d` string for the same straight-segment path strokeStraightPath draws.
+ * See smoothPathToSvgD for `gapSegments`. The closing wraparound segment is treated as just
+ * another segment (rather than a trailing `Z`) so it can be skipped like any other for a gate.
+ */
+export function straightPathToSvgD(points: Point[], closed = false, gapSegments?: Set<number>): string {
   if (points.length < 2) return ''
-  let d = `M ${points[0].x} ${points[0].y}`
-  for (let i = 1; i < points.length; i++) d += ` L ${points[i].x} ${points[i].y}`
-  if (closed && points.length > 2) d += ' Z'
+  const n = points.length
+  const isClosed = closed && n > 2
+  const segmentCount = isClosed ? n : n - 1
+
+  let d = ''
+  let needMove = true
+  for (let i = 0; i < segmentCount; i++) {
+    const a = points[i % n]
+    const b = points[(i + 1) % n]
+
+    if (gapSegments?.has(i)) {
+      needMove = true
+      continue
+    }
+
+    if (needMove) {
+      d += `${d ? ' ' : ''}M ${a.x} ${a.y}`
+      needMove = false
+    }
+    d += ` L ${b.x} ${b.y}`
+  }
   return d
 }
 

@@ -1,8 +1,11 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import type { Point, Road, RoadStyle, Tool } from '../types'
 import { findPathSnap, smoothPathToSvgD, straightPathToSvgD } from '../lib/spline'
+import { darkenHex } from '../lib/color'
 
 const ROAD_SNAP_RADIUS = 20
+const GATE_PILLAR_RADIUS_FACTOR = 0.7
+const WALL_BORDER_WIDTH = 3
 
 interface RoadLayerProps {
   width: number
@@ -30,10 +33,43 @@ function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value))
 }
 
-function pathD(road: Pick<Road, 'points' | 'closed' | 'style'>): string {
+function pathD(road: Pick<Road, 'points' | 'closed' | 'style'> & Partial<Pick<Road, 'gateSegments'>>): string {
+  const gaps = road.gateSegments?.length ? new Set(road.gateSegments) : undefined
   return road.style === 'straight'
-    ? straightPathToSvgD(road.points, road.closed)
-    : smoothPathToSvgD(road.points, road.closed)
+    ? straightPathToSvgD(road.points, road.closed, gaps)
+    : smoothPathToSvgD(road.points, road.closed, gaps)
+}
+
+/** A round pillar at each spline point bordering a gate — the two ends of the gap it opens. */
+function GatePillars({ road }: { road: Road }) {
+  if (road.kind !== 'wall' || road.gateSegments.length === 0) return null
+  const n = road.points.length
+  const pillarIndices = new Set<number>()
+  for (const i of road.gateSegments) {
+    pillarIndices.add(i % n)
+    pillarIndices.add((i + 1) % n)
+  }
+  const radius = road.width * GATE_PILLAR_RADIUS_FACTOR
+
+  return (
+    <>
+      {[...pillarIndices].map((i) => {
+        const p = road.points[i]
+        if (!p) return null
+        return (
+          <circle
+            key={i}
+            cx={p.x}
+            cy={p.y}
+            r={radius}
+            fill={road.color}
+            stroke={darkenHex(road.color)}
+            strokeWidth={WALL_BORDER_WIDTH}
+          />
+        )
+      })}
+    </>
+  )
 }
 
 const RoadLayer = forwardRef<RoadLayerHandle, RoadLayerProps>(function RoadLayer(
@@ -120,6 +156,7 @@ const RoadLayer = forwardRef<RoadLayerHandle, RoadLayerProps>(function RoadLayer
             color: activeColor,
             width: activeWidth,
             kind: activeKind,
+            gateSegments: [],
           },
         ])
       }
@@ -205,16 +242,41 @@ const RoadLayer = forwardRef<RoadLayerHandle, RoadLayerProps>(function RoadLayer
         />
       )}
 
+      {roads.map((road) =>
+        road.kind === 'wall' ? (
+          <g key={road.id}>
+            <path
+              d={pathD(road)}
+              stroke={darkenHex(road.color)}
+              strokeWidth={road.width + WALL_BORDER_WIDTH * 2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              fill="none"
+            />
+            <path
+              d={pathD(road)}
+              stroke={road.color}
+              strokeWidth={road.width}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              fill="none"
+            />
+          </g>
+        ) : (
+          <path
+            key={road.id}
+            d={pathD(road)}
+            stroke={road.color}
+            strokeWidth={road.width}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            fill="none"
+          />
+        ),
+      )}
+
       {roads.map((road) => (
-        <path
-          key={road.id}
-          d={pathD(road)}
-          stroke={road.color}
-          strokeWidth={road.width}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          fill="none"
-        />
+        <GatePillars key={road.id} road={road} />
       ))}
 
       {roadPoints.length > 1 && (
