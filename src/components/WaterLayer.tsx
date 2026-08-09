@@ -173,8 +173,8 @@ const WaterLayer = forwardRef<WaterLayerHandle, WaterLayerProps>(function WaterL
         <path
           d={pathD(selectedWater)}
           className="water-highlight"
-          stroke="#2f7d32"
-          strokeWidth={selectedWater.width + 10}
+          stroke="#e0a029"
+          strokeWidth={selectedWater.width + 14}
           strokeLinecap="round"
           strokeLinejoin="round"
           fill="none"

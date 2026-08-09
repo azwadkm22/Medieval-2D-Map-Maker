@@ -234,8 +234,8 @@ const RoadLayer = forwardRef<RoadLayerHandle, RoadLayerProps>(function RoadLayer
         <path
           d={pathD(selectedRoad)}
           className="road-highlight"
-          stroke="#2f7d32"
-          strokeWidth={selectedRoad.width + 10}
+          stroke="#e0a029"
+          strokeWidth={selectedRoad.width + 14}
           strokeLinecap="round"
           strokeLinejoin="round"
           fill="none"
