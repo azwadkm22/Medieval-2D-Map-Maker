@@ -118,8 +118,19 @@ export default function BuildingLayer({
     const handler = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement)?.tagName === 'INPUT') return
       if (e.key !== 'Delete' && e.key !== 'Backspace') return
-      // Only act while actually in Select mode — otherwise this would delete a leftover
-      // selection from before switching tools (e.g. while mid-placement of a new road).
+
+      // While placing buildings, Delete should only ever remove the just-placed/selected
+      // building — never a road/water leftover-selected from before switching to this tool.
+      if (tool === 'house') {
+        if (selectedBuildingId) {
+          onBuildingsChange(buildings.filter((b) => b.id !== selectedBuildingId))
+          onSelectedBuildingIdChange(null)
+        }
+        return
+      }
+
+      // Otherwise only act in Select mode — otherwise this would delete a leftover selection
+      // from before switching tools (e.g. while mid-placement of a new road).
       if (tool !== 'select') return
       if (selectedBuildingId) {
         onBuildingsChange(buildings.filter((b) => b.id !== selectedBuildingId))
