@@ -401,8 +401,8 @@
 
 .marquee-select {
   position: absolute;
-  background: rgba(47, 125, 50, 0.15);
-  border: 1px solid #2f7d32;
+  background: rgba(224, 160, 41, 0.18);
+  border: 1px solid #e0a029;
   pointer-events: none;
 }
 
