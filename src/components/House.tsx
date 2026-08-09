@@ -6,6 +6,9 @@ interface HouseProps {
   building: Building
   selected: boolean
   interactive: boolean
+  // Only true when this is the sole selected building — rotating a multi-selection as a group
+  // isn't supported, so the handle only appears for a single selection.
+  rotatable: boolean
   onPointerDown: (e: React.PointerEvent<HTMLDivElement>, id: string) => void
   onRotateHandleDown: (e: React.PointerEvent<HTMLDivElement>, id: string) => void
 }
@@ -14,7 +17,7 @@ export function getFootprint(size: number): { width: number; height: number } {
   return { width: size, height: size }
 }
 
-export default function House({ building, selected, interactive, onPointerDown, onRotateHandleDown }: HouseProps) {
+export default function House({ building, selected, interactive, rotatable, onPointerDown, onRotateHandleDown }: HouseProps) {
   const { width, height } = getFootprint(building.size)
   const selectedClass = selected ? ' selected' : ''
   const icon = BUILDING_ICONS[building.kind]
@@ -76,7 +79,7 @@ export default function House({ building, selected, interactive, onPointerDown, 
         </div>
       )}
 
-      {selected && interactive && (
+      {selected && interactive && rotatable && (
         <>
           <div className="rotate-line" />
           <div className="rotate-handle" onPointerDown={(e) => onRotateHandleDown(e, building.id)} />

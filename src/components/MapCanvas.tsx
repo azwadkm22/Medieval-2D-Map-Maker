@@ -125,8 +125,8 @@ interface MapCanvasProps {
   placingSize: number
   buildings: Building[]
   onBuildingsChange: (buildings: Building[]) => void
-  selectedBuildingId: string | null
-  onSelectedBuildingIdChange: (id: string | null) => void
+  selectedBuildingIds: string[]
+  onSelectedBuildingIdsChange: (ids: string[]) => void
   onRoadPointCountChange?: (count: number) => void
   onWaterPointCountChange?: (count: number) => void
   zoom: number
@@ -168,8 +168,8 @@ const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function MapCanvas
     placingSize,
     buildings,
     onBuildingsChange,
-    selectedBuildingId,
-    onSelectedBuildingIdChange,
+    selectedBuildingIds,
+    onSelectedBuildingIdsChange,
     onRoadPointCountChange,
     onWaterPointCountChange,
     zoom,
@@ -319,8 +319,8 @@ const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function MapCanvas
           placingSize={placingSize}
           buildings={buildings}
           onBuildingsChange={onBuildingsChange}
-          selectedBuildingId={selectedBuildingId}
-          onSelectedBuildingIdChange={onSelectedBuildingIdChange}
+          selectedBuildingIds={selectedBuildingIds}
+          onSelectedBuildingIdsChange={onSelectedBuildingIdsChange}
           roads={roads}
           onRoadsChange={onRoadsChange}
           selectedRoadId={selectedRoadId}

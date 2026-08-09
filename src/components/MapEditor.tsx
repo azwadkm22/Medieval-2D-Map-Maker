@@ -61,7 +61,7 @@ export default function MapEditor({ mapConfig, onReset }: MapEditorProps) {
   const [placingKind, setPlacingKind] = useState<PlaceableKind>('house_cottage')
 
   const [buildings, setBuildings] = useState<Building[]>([])
-  const [selectedBuildingId, setSelectedBuildingId] = useState<string | null>(null)
+  const [selectedBuildingIds, setSelectedBuildingIds] = useState<string[]>([])
 
   const [zoom, setZoom] = useState(1)
 
@@ -113,9 +113,9 @@ export default function MapEditor({ mapConfig, onReset }: MapEditorProps) {
     }
   }
 
-  const handleSelectedBuildingIdChange = (id: string | null) => {
-    setSelectedBuildingId(id)
-    if (id) {
+  const handleSelectedBuildingIdsChange = (ids: string[]) => {
+    setSelectedBuildingIds(ids)
+    if (ids.length > 0) {
       setSelectedRoadId(null)
       setSelectedWaterId(null)
     }
@@ -124,7 +124,7 @@ export default function MapEditor({ mapConfig, onReset }: MapEditorProps) {
   const handleSelectedRoadIdChange = (id: string | null) => {
     setSelectedRoadId(id)
     if (id) {
-      setSelectedBuildingId(null)
+      setSelectedBuildingIds([])
       setSelectedWaterId(null)
     }
   }
@@ -132,15 +132,15 @@ export default function MapEditor({ mapConfig, onReset }: MapEditorProps) {
   const handleSelectedWaterIdChange = (id: string | null) => {
     setSelectedWaterId(id)
     if (id) {
-      setSelectedBuildingId(null)
+      setSelectedBuildingIds([])
       setSelectedRoadId(null)
     }
   }
 
   const handleDeleteSelected = () => {
-    if (selectedBuildingId) {
-      setBuildings((bs) => bs.filter((b) => b.id !== selectedBuildingId))
-      setSelectedBuildingId(null)
+    if (selectedBuildingIds.length > 0) {
+      setBuildings((bs) => bs.filter((b) => !selectedBuildingIds.includes(b.id)))
+      setSelectedBuildingIds([])
     } else if (selectedRoadId) {
       setRoads((rs) => rs.filter((r) => r.id !== selectedRoadId))
       setSelectedRoadId(null)
@@ -150,11 +150,14 @@ export default function MapEditor({ mapConfig, onReset }: MapEditorProps) {
     }
   }
 
-  const selectedBuilding = buildings.find((b) => b.id === selectedBuildingId) ?? null
+  const selectedBuildings = buildings.filter((b) => selectedBuildingIds.includes(b.id))
+  // Only used to drive the "Reset rotation" button's disabled state — true (as a truthy number)
+  // if any selected building has a non-zero rotation, so the button enables for a mixed group too.
+  const selectedRotation = selectedBuildings.find((b) => b.rotation !== 0)?.rotation ?? selectedBuildings[0]?.rotation ?? null
 
   const handleResetRotation = () => {
-    if (!selectedBuildingId) return
-    setBuildings((bs) => bs.map((b) => (b.id === selectedBuildingId ? { ...b, rotation: 0 } : b)))
+    if (selectedBuildingIds.length === 0) return
+    setBuildings((bs) => bs.map((b) => (selectedBuildingIds.includes(b.id) ? { ...b, rotation: 0 } : b)))
   }
 
   // Width editing is only offered for plain roads and water here — not walls, which keep their
@@ -210,9 +213,9 @@ export default function MapEditor({ mapConfig, onReset }: MapEditorProps) {
         onWallStyleChange={setWallStyle}
         placingKind={placingKind}
         onPlacingKindChange={setPlacingKind}
-        hasSelection={selectedBuildingId !== null || selectedRoadId !== null || selectedWaterId !== null}
+        hasSelection={selectedBuildingIds.length > 0 || selectedRoadId !== null || selectedWaterId !== null}
         onDeleteSelected={handleDeleteSelected}
-        selectedRotation={selectedBuilding?.rotation ?? null}
+        selectedRotation={selectedRotation}
         onResetRotation={handleResetRotation}
         selectedPathWidth={selectedPathWidth}
         onSelectedPathWidthChange={handleSelectedPathWidthChange}
@@ -272,8 +275,8 @@ export default function MapEditor({ mapConfig, onReset }: MapEditorProps) {
             placingSize={PLACING_SIZES[placingKind]}
             buildings={buildings}
             onBuildingsChange={setBuildings}
-            selectedBuildingId={selectedBuildingId}
-            onSelectedBuildingIdChange={handleSelectedBuildingIdChange}
+            selectedBuildingIds={selectedBuildingIds}
+            onSelectedBuildingIdsChange={handleSelectedBuildingIdsChange}
             onRoadPointCountChange={setRoadPointCount}
             onWaterPointCountChange={setWaterPointCount}
             zoom={zoom}

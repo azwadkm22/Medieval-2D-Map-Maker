@@ -8,9 +8,17 @@ const PATH_CLICK_THRESHOLD = 5
 const PATH_POINT_MERGE_RADIUS = 14
 
 interface DragState {
-  id: string
-  offsetX: number
-  offsetY: number
+  ids: string[]
+  startX: number
+  startY: number
+  originalPositions: { id: string; x: number; y: number }[]
+}
+
+interface MarqueeState {
+  startX: number
+  startY: number
+  x: number
+  y: number
 }
 
 interface RotateState {
@@ -38,8 +46,8 @@ interface BuildingLayerProps {
   placingSize: number
   buildings: Building[]
   onBuildingsChange: (buildings: Building[]) => void
-  selectedBuildingId: string | null
-  onSelectedBuildingIdChange: (id: string | null) => void
+  selectedBuildingIds: string[]
+  onSelectedBuildingIdsChange: (ids: string[]) => void
   roads: Road[]
   onRoadsChange: (roads: Road[]) => void
   selectedRoadId: string | null
@@ -85,8 +93,8 @@ export default function BuildingLayer({
   placingSize,
   buildings,
   onBuildingsChange,
-  selectedBuildingId,
-  onSelectedBuildingIdChange,
+  selectedBuildingIds,
+  onSelectedBuildingIdsChange,
   roads,
   onRoadsChange,
   selectedRoadId,
@@ -104,6 +112,7 @@ export default function BuildingLayer({
   const roadDragRef = useRef<PathDragState | null>(null)
   const waterPointDragRef = useRef<PathPointDragState | null>(null)
   const waterDragRef = useRef<PathDragState | null>(null)
+  const [marquee, setMarquee] = useState<MarqueeState | null>(null)
   // Tracks whichever point was last clicked on the selected road/water, so Delete can target
   // just that point instead of always removing the whole object. Cleared whenever the selected
   // object, or the whole-object vs. single-point focus, changes.
@@ -122,9 +131,9 @@ export default function BuildingLayer({
       // While placing buildings, Delete should only ever remove the just-placed/selected
       // building — never a road/water leftover-selected from before switching to this tool.
       if (tool === 'house') {
-        if (selectedBuildingId) {
-          onBuildingsChange(buildings.filter((b) => b.id !== selectedBuildingId))
-          onSelectedBuildingIdChange(null)
+        if (selectedBuildingIds.length > 0) {
+          onBuildingsChange(buildings.filter((b) => !selectedBuildingIds.includes(b.id)))
+          onSelectedBuildingIdsChange([])
         }
         return
       }
@@ -132,9 +141,9 @@ export default function BuildingLayer({
       // Otherwise only act in Select mode — otherwise this would delete a leftover selection
       // from before switching tools (e.g. while mid-placement of a new road).
       if (tool !== 'select') return
-      if (selectedBuildingId) {
-        onBuildingsChange(buildings.filter((b) => b.id !== selectedBuildingId))
-        onSelectedBuildingIdChange(null)
+      if (selectedBuildingIds.length > 0) {
+        onBuildingsChange(buildings.filter((b) => !selectedBuildingIds.includes(b.id)))
+        onSelectedBuildingIdsChange([])
       } else if (selectedRoadId && selectedRoadPointIndex !== null) {
         handleRoadPointDelete(selectedRoadId, selectedRoadPointIndex)
         setSelectedRoadPointIndex(null)
@@ -153,7 +162,7 @@ export default function BuildingLayer({
     return () => window.removeEventListener('keydown', handler)
   }, [
     tool,
-    selectedBuildingId,
+    selectedBuildingIds,
     selectedRoadId,
     selectedRoadPointIndex,
     selectedWaterId,
@@ -164,13 +173,13 @@ export default function BuildingLayer({
     onBuildingsChange,
     onRoadsChange,
     onWaterBodiesChange,
-    onSelectedBuildingIdChange,
+    onSelectedBuildingIdsChange,
     onSelectedRoadIdChange,
     onSelectedWaterIdChange,
   ])
 
   const deselectAll = () => {
-    onSelectedBuildingIdChange(null)
+    onSelectedBuildingIdsChange([])
     onSelectedRoadIdChange(null)
     onSelectedWaterIdChange(null)
     setSelectedRoadPointIndex(null)
@@ -193,7 +202,7 @@ export default function BuildingLayer({
         rotation: 0,
       }
       onBuildingsChange([...buildings, newBuilding])
-      onSelectedBuildingIdChange(newBuilding.id)
+      onSelectedBuildingIdsChange([newBuilding.id])
       onSelectedRoadIdChange(null)
       onSelectedWaterIdChange(null)
       setSelectedRoadPointIndex(null)
@@ -256,7 +265,7 @@ export default function BuildingLayer({
       const hitRoad = roads.find((road) => distanceToPath(point, road) <= road.width / 2 + PATH_HIT_PADDING)
       if (hitRoad) {
         onSelectedRoadIdChange(hitRoad.id)
-        onSelectedBuildingIdChange(null)
+        onSelectedBuildingIdsChange([])
         onSelectedWaterIdChange(null)
         setSelectedRoadPointIndex(null)
         setSelectedWaterPointIndex(null)
@@ -270,14 +279,16 @@ export default function BuildingLayer({
       )
       if (hitWater) {
         onSelectedWaterIdChange(hitWater.id)
-        onSelectedBuildingIdChange(null)
+        onSelectedBuildingIdsChange([])
         onSelectedRoadIdChange(null)
         setSelectedRoadPointIndex(null)
         setSelectedWaterPointIndex(null)
         return
       }
 
-      deselectAll()
+      // Empty space: start a marquee drag. Finalized in stopInteraction — a plain click
+      // (no real drag) deselects everything, same as before this existed.
+      setMarquee({ startX: x, startY: y, x, y })
     }
   }
 
@@ -286,23 +297,35 @@ export default function BuildingLayer({
     if (!interactive) return
     const building = buildings.find((b) => b.id === id)
     if (!building) return
-    onSelectedBuildingIdChange(id)
+
+    // Grabbing a building that's already part of a multi-selection drags the whole group;
+    // otherwise this click narrows the selection down to just this one building.
+    const isPartOfGroup = selectedBuildingIds.length > 1 && selectedBuildingIds.includes(id)
+    const dragIds = isPartOfGroup ? selectedBuildingIds : [id]
+    if (!isPartOfGroup) {
+      onSelectedBuildingIdsChange([id])
+    }
     onSelectedRoadIdChange(null)
     onSelectedWaterIdChange(null)
     setSelectedRoadPointIndex(null)
     setSelectedWaterPointIndex(null)
+
     const rect = containerRef.current!.getBoundingClientRect()
     dragRef.current = {
-      id,
-      offsetX: (e.clientX - rect.left) / zoom - building.x,
-      offsetY: (e.clientY - rect.top) / zoom - building.y,
+      ids: dragIds,
+      startX: (e.clientX - rect.left) / zoom,
+      startY: (e.clientY - rect.top) / zoom,
+      originalPositions: dragIds.map((did) => {
+        const b = buildings.find((bb) => bb.id === did)
+        return { id: did, x: b?.x ?? 0, y: b?.y ?? 0 }
+      }),
     }
   }
 
   const handleRotateHandleDown = (e: React.PointerEvent<HTMLDivElement>, id: string) => {
     e.stopPropagation()
     if (!interactive) return
-    onSelectedBuildingIdChange(id)
+    onSelectedBuildingIdsChange([id])
     onSelectedRoadIdChange(null)
     onSelectedWaterIdChange(null)
     setSelectedRoadPointIndex(null)
@@ -314,7 +337,7 @@ export default function BuildingLayer({
     e.stopPropagation()
     if (!interactive) return
     onSelectedRoadIdChange(roadId)
-    onSelectedBuildingIdChange(null)
+    onSelectedBuildingIdsChange([])
     onSelectedWaterIdChange(null)
     setSelectedRoadPointIndex(pointIndex)
     setSelectedWaterPointIndex(null)
@@ -334,7 +357,7 @@ export default function BuildingLayer({
     e.stopPropagation()
     if (!interactive) return
     onSelectedWaterIdChange(waterId)
-    onSelectedBuildingIdChange(null)
+    onSelectedBuildingIdsChange([])
     onSelectedRoadIdChange(null)
     setSelectedWaterPointIndex(pointIndex)
     setSelectedRoadPointIndex(null)
@@ -354,9 +377,18 @@ export default function BuildingLayer({
 
     if (dragRef.current) {
       const drag = dragRef.current
-      const x = clamp((e.clientX - rect.left) / zoom - drag.offsetX, 0, width)
-      const y = clamp((e.clientY - rect.top) / zoom - drag.offsetY, 0, height)
-      onBuildingsChange(buildings.map((b) => (b.id === drag.id ? { ...b, x, y } : b)))
+      const x = (e.clientX - rect.left) / zoom
+      const y = (e.clientY - rect.top) / zoom
+      const dx = x - drag.startX
+      const dy = y - drag.startY
+      const originalById = new Map(drag.originalPositions.map((p) => [p.id, p]))
+      onBuildingsChange(
+        buildings.map((b) => {
+          const orig = originalById.get(b.id)
+          if (!orig) return b
+          return { ...b, x: clamp(orig.x + dx, 0, width), y: clamp(orig.y + dy, 0, height) }
+        }),
+      )
       return
     }
 
@@ -445,12 +477,40 @@ export default function BuildingLayer({
           ),
         )
       }
+      return
+    }
+
+    if (marquee) {
+      setMarquee({ ...marquee, x: (e.clientX - rect.left) / zoom, y: (e.clientY - rect.top) / zoom })
     }
   }
 
   const stopInteraction = () => {
     dragRef.current = null
     rotateRef.current = null
+
+    if (marquee) {
+      const draggedFar =
+        Math.abs(marquee.x - marquee.startX) > PATH_CLICK_THRESHOLD ||
+        Math.abs(marquee.y - marquee.startY) > PATH_CLICK_THRESHOLD
+      if (draggedFar) {
+        const minX = Math.min(marquee.startX, marquee.x)
+        const maxX = Math.max(marquee.startX, marquee.x)
+        const minY = Math.min(marquee.startY, marquee.y)
+        const maxY = Math.max(marquee.startY, marquee.y)
+        const idsInRect = buildings
+          .filter((b) => b.x >= minX && b.x <= maxX && b.y >= minY && b.y <= maxY)
+          .map((b) => b.id)
+        onSelectedBuildingIdsChange(idsInRect)
+        onSelectedRoadIdChange(null)
+        onSelectedWaterIdChange(null)
+        setSelectedRoadPointIndex(null)
+        setSelectedWaterPointIndex(null)
+      } else {
+        deselectAll()
+      }
+      setMarquee(null)
+    }
 
     const roadPointDrag = roadPointDragRef.current
     roadPointDragRef.current = null
@@ -553,8 +613,9 @@ export default function BuildingLayer({
         <House
           key={building.id}
           building={building}
-          selected={building.id === selectedBuildingId}
+          selected={selectedBuildingIds.includes(building.id)}
           interactive={interactive}
+          rotatable={selectedBuildingIds.length === 1}
           onPointerDown={handleHousePointerDown}
           onRotateHandleDown={handleRotateHandleDown}
         />
@@ -587,6 +648,18 @@ export default function BuildingLayer({
           }}
         />
       ))}
+
+      {marquee && (
+        <div
+          className="marquee-select"
+          style={{
+            left: Math.min(marquee.startX, marquee.x),
+            top: Math.min(marquee.startY, marquee.y),
+            width: Math.abs(marquee.x - marquee.startX),
+            height: Math.abs(marquee.y - marquee.startY),
+          }}
+        />
+      )}
     </div>
   )
 }
