@@ -186,24 +186,6 @@
   flex-shrink: 0;
 }
 
-.well-swatch {
-  width: 18px;
-  height: 18px;
-  background: #9a9a9a;
-  border: 2px solid #5a5a5a;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-
-.fountain-swatch {
-  width: 18px;
-  height: 18px;
-  background: #5fa8d3;
-  border: 2px solid #7a7a7a;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-
 .swatch-row {
   display: flex;
   flex-wrap: wrap;
@@ -429,8 +411,6 @@
 
 .tree.selected,
 .cottage.selected,
-.well.selected,
-.fountain.selected,
 .icon-building.selected {
   outline: 3px solid #e0a029;
   outline-offset: 3px;
@@ -483,57 +463,6 @@
   height: 68%;
   object-fit: contain;
   pointer-events: none;
-}
-
-/* ---------- Wells & fountains ---------- */
-.well {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  background: #9a9a9a;
-  border: 2px solid #5a5a5a;
-  cursor: grab;
-}
-
-.well-hole {
-  position: absolute;
-  top: 25%;
-  left: 25%;
-  width: 50%;
-  height: 50%;
-  border-radius: 50%;
-  background: #2a2a2a;
-  pointer-events: none;
-}
-
-.fountain {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  background: #c0c0c0;
-  border: 2px solid #7a7a7a;
-  cursor: grab;
-}
-
-.fountain-pool {
-  position: absolute;
-  top: 15%;
-  left: 15%;
-  width: 70%;
-  height: 70%;
-  border-radius: 50%;
-  background: #5fa8d3;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  pointer-events: none;
-}
-
-.fountain-spout {
-  width: 30%;
-  height: 30%;
-  border-radius: 50%;
-  background: #8a8a8a;
 }
 
 .rotate-line {

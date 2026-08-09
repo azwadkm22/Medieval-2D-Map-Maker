@@ -65,20 +65,6 @@ export default function House({ building, selected, interactive, rotatable, onPo
         <div className={`tree${selectedClass}`} {...shapeProps} />
       )}
 
-      {building.kind === 'well' && (
-        <div className={`well${selectedClass}`} {...shapeProps}>
-          <div className="well-hole" />
-        </div>
-      )}
-
-      {building.kind === 'fountain' && (
-        <div className={`fountain${selectedClass}`} {...shapeProps}>
-          <div className="fountain-pool">
-            <div className="fountain-spout" />
-          </div>
-        </div>
-      )}
-
       {selected && interactive && rotatable && (
         <>
           <div className="rotate-line" />

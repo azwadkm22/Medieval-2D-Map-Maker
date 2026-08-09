@@ -10,10 +10,11 @@ interface MapEditorProps {
 
 const PLACING_SIZES: Record<PlaceableKind, number> = {
   house_cottage: 44,
+  house: 44,
   tree: 20,
   large_tree: 36,
-  well: 22,
-  fountain: 26,
+  well: 44,
+  fountain: 44,
   watchtower: 34,
   archery_range: 44,
   bakery: 44,
@@ -26,6 +27,16 @@ const PLACING_SIZES: Record<PlaceableKind, number> = {
   trader: 44,
   training: 44,
   wizard: 44,
+  arena: 56,
+  bank: 44,
+  barn: 44,
+  bathhouse: 44,
+  castle: 64,
+  chemist: 44,
+  dock: 44,
+  guardhouse: 44,
+  inn: 44,
+  storage: 44,
 }
 const ZOOM_LEVELS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3]
 

@@ -10,19 +10,30 @@ const WALL_COLORS = ['#8a8a8a', '#6b6b6b', '#a89878']
 
 const BUILDING_TYPES: { kind: PlaceableKind; label: string }[] = [
   { kind: 'house_cottage', label: 'Cottage' },
+  { kind: 'house', label: 'House' },
+  { kind: 'castle', label: 'Castle' },
   { kind: 'well', label: 'Well' },
   { kind: 'fountain', label: 'Fountain' },
   { kind: 'bakery', label: 'Bakery' },
   { kind: 'tavern', label: 'Tavern' },
+  { kind: 'inn', label: 'Inn' },
   { kind: 'smith', label: 'Blacksmith' },
   { kind: 'mill', label: 'Mill' },
   { kind: 'trader', label: 'Trader' },
+  { kind: 'bank', label: 'Bank' },
   { kind: 'herbalist', label: 'Herbalist' },
+  { kind: 'chemist', label: 'Chemist' },
   { kind: 'stable', label: 'Stable' },
+  { kind: 'barn', label: 'Barn' },
+  { kind: 'storage', label: 'Storage' },
+  { kind: 'dock', label: 'Dock' },
+  { kind: 'bathhouse', label: 'Bathhouse' },
   { kind: 'wizard', label: 'Wizard Tower' },
   { kind: 'training', label: 'Training Grounds' },
   { kind: 'archery_range', label: 'Archery Range' },
+  { kind: 'arena', label: 'Arena' },
   { kind: 'barracks_hall', label: 'Barracks' },
+  { kind: 'guardhouse', label: 'Guardhouse' },
   { kind: 'watchtower', label: 'Watchtower' },
 ]
 
@@ -35,8 +46,6 @@ const SWATCH_CLASS: Partial<Record<PlaceableKind, string>> = {
   house_cottage: 'cottage-swatch',
   tree: 'tree-swatch',
   large_tree: 'tree-swatch',
-  well: 'well-swatch',
-  fountain: 'fountain-swatch',
 }
 
 interface ToolbarProps {

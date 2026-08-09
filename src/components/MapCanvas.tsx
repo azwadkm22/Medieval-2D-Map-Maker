@@ -59,34 +59,6 @@ function drawBuilding(ctx: CanvasRenderingContext2D, building: Building, icons: 
       ctx.closePath()
       ctx.fill()
       break
-    case 'well':
-      ctx.fillStyle = '#9a9a9a'
-      ctx.strokeStyle = '#5a5a5a'
-      ctx.beginPath()
-      ctx.arc(0, 0, half, 0, Math.PI * 2)
-      ctx.fill()
-      ctx.stroke()
-      ctx.fillStyle = '#2a2a2a'
-      ctx.beginPath()
-      ctx.arc(0, 0, half * 0.5, 0, Math.PI * 2)
-      ctx.fill()
-      break
-    case 'fountain':
-      ctx.fillStyle = '#c0c0c0'
-      ctx.strokeStyle = '#7a7a7a'
-      ctx.beginPath()
-      ctx.arc(0, 0, half, 0, Math.PI * 2)
-      ctx.fill()
-      ctx.stroke()
-      ctx.fillStyle = '#5fa8d3'
-      ctx.beginPath()
-      ctx.arc(0, 0, half * 0.7, 0, Math.PI * 2)
-      ctx.fill()
-      ctx.fillStyle = '#8a8a8a'
-      ctx.beginPath()
-      ctx.arc(0, 0, half * 0.3, 0, Math.PI * 2)
-      ctx.fill()
-      break
     default:
       ctx.fillStyle = '#8a5a34'
       ctx.strokeStyle = '#4a3220'

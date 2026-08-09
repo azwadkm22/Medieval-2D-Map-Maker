@@ -18,6 +18,17 @@ export type PlaceableKind =
   | 'trader'
   | 'training'
   | 'wizard'
+  | 'arena'
+  | 'bank'
+  | 'barn'
+  | 'bathhouse'
+  | 'castle'
+  | 'chemist'
+  | 'dock'
+  | 'guardhouse'
+  | 'house'
+  | 'inn'
+  | 'storage'
 
 export type RoadStyle = 'curved' | 'straight'
 
