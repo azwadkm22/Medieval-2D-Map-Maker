@@ -11,14 +11,19 @@ interface TerrainCanvasProps {
   brushColor: string
   brushSize: number
   zoom: number
+  // Called right before a brush stroke or bucket fill starts mutating pixels, so a caller can
+  // snapshot the current pixels as an undo target first.
+  onBeforePaint?: () => void
 }
 
 export interface TerrainCanvasHandle {
   getCanvas: () => HTMLCanvasElement | null
+  getSnapshot: () => string | null
+  restoreSnapshot: (dataUrl: string) => void
 }
 
 const TerrainCanvas = forwardRef<TerrainCanvasHandle, TerrainCanvasProps>(function TerrainCanvas(
-  { width, height, tool, brushColor, brushSize, zoom },
+  { width, height, tool, brushColor, brushSize, zoom, onBeforePaint },
   ref,
 ) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -38,6 +43,18 @@ const TerrainCanvas = forwardRef<TerrainCanvasHandle, TerrainCanvasProps>(functi
 
   useImperativeHandle(ref, () => ({
     getCanvas: () => canvasRef.current,
+    getSnapshot: () => canvasRef.current?.toDataURL('image/png') ?? null,
+    restoreSnapshot: (dataUrl: string) => {
+      const canvas = canvasRef.current
+      const ctx = canvas?.getContext('2d')
+      if (!canvas || !ctx) return
+      const img = new Image()
+      img.onload = () => {
+        ctx.clearRect(0, 0, canvas.width, canvas.height)
+        ctx.drawImage(img, 0, 0)
+      }
+      img.src = dataUrl
+    },
   }))
 
   const getPos = (e: React.PointerEvent<HTMLDivElement>): Point => {
@@ -58,11 +75,15 @@ const TerrainCanvas = forwardRef<TerrainCanvasHandle, TerrainCanvasProps>(functi
     const p = getPos(e)
 
     if (tool === 'brush') {
+      onBeforePaint?.()
       isPaintingRef.current = true
       paintAt(p)
     } else if (tool === 'bucket') {
       const ctx = canvasRef.current?.getContext('2d')
-      if (ctx) floodFill(ctx, p.x, p.y, hexToRgba(brushColor), 40)
+      if (ctx) {
+        onBeforePaint?.()
+        floodFill(ctx, p.x, p.y, hexToRgba(brushColor), 40)
+      }
     }
   }
 

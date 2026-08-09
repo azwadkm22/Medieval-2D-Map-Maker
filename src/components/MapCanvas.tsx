@@ -88,6 +88,7 @@ interface MapCanvasProps {
   onSelectedBuildingIdsChange: (ids: string[]) => void
   onRoadPointCountChange?: (count: number) => void
   onWaterPointCountChange?: (count: number) => void
+  onBeforeTerrainChange?: () => void
   zoom: number
 }
 
@@ -97,6 +98,8 @@ export interface MapCanvasHandle {
   finishWater: () => void
   cancelWater: () => void
   exportPNG: () => Promise<void>
+  getTerrainSnapshot: () => string | null
+  restoreTerrainSnapshot: (dataUrl: string) => void
 }
 
 const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function MapCanvas(
@@ -131,6 +134,7 @@ const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function MapCanvas
     onSelectedBuildingIdsChange,
     onRoadPointCountChange,
     onWaterPointCountChange,
+    onBeforeTerrainChange,
     zoom,
   },
   ref,
@@ -144,6 +148,8 @@ const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function MapCanvas
     cancelRoad: () => roadLayerRef.current?.cancelRoad(),
     finishWater: () => waterLayerRef.current?.finishWater(),
     cancelWater: () => waterLayerRef.current?.cancelWater(),
+    getTerrainSnapshot: () => terrainRef.current?.getSnapshot() ?? null,
+    restoreTerrainSnapshot: (dataUrl: string) => terrainRef.current?.restoreSnapshot(dataUrl),
     exportPNG: async () => {
       const terrainCanvas = terrainRef.current?.getCanvas()
       if (!terrainCanvas) return
@@ -238,6 +244,7 @@ const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function MapCanvas
           brushColor={brushColor}
           brushSize={brushSize}
           zoom={zoom}
+          onBeforePaint={onBeforeTerrainChange}
         />
         <WaterLayer
           ref={waterLayerRef}

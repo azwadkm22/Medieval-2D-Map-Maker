@@ -274,6 +274,11 @@
   color: #111;
 }
 
+.header-actions button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
 .zoom-controls {
   position: fixed;
   top: 50%;
