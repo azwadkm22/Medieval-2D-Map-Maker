@@ -9,7 +9,6 @@ interface MapEditorProps {
 }
 
 const PLACING_SIZES: Record<PlaceableKind, number> = {
-  house_cottage: 44,
   house: 44,
   tree: 20,
   large_tree: 36,
@@ -69,7 +68,7 @@ export default function MapEditor({ mapConfig, onReset }: MapEditorProps) {
   const [wallWidth, setWallWidth] = useState(20)
   const [wallStyle, setWallStyle] = useState<RoadStyle>('straight')
 
-  const [placingKind, setPlacingKind] = useState<PlaceableKind>('house_cottage')
+  const [placingKind, setPlacingKind] = useState<PlaceableKind>('house')
 
   const [buildings, setBuildings] = useState<Building[]>([])
   const [selectedBuildingIds, setSelectedBuildingIds] = useState<string[]>([])
@@ -114,7 +113,7 @@ export default function MapEditor({ mapConfig, onReset }: MapEditorProps) {
     else if (next === 'road') setTool('road')
     else if (next === 'water') setTool('water')
     else if (next === 'buildings') {
-      setPlacingKind('house_cottage')
+      setPlacingKind('house')
       setTool('house')
     } else if (next === 'nature') {
       setPlacingKind('tree')

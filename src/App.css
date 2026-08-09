@@ -177,15 +177,6 @@
   flex-shrink: 0;
 }
 
-.cottage-swatch {
-  width: 18px;
-  height: 18px;
-  background: #c9a876;
-  border: 2px solid #6b3a2a;
-  border-radius: 2px;
-  flex-shrink: 0;
-}
-
 .swatch-row {
   display: flex;
   flex-wrap: wrap;
@@ -410,39 +401,10 @@
 }
 
 .tree.selected,
-.cottage.selected,
 .icon-building.selected {
   outline: 3px solid #e0a029;
   outline-offset: 3px;
   box-shadow: 0 0 0 1px rgba(224, 160, 41, 0.5);
-}
-
-/* ---------- House shape variants ---------- */
-.cottage {
-  position: absolute;
-  inset: 0;
-  cursor: grab;
-}
-
-.cottage-roof {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 45%;
-  background: #6b3a2a;
-  clip-path: polygon(50% 0%, 100% 100%, 0% 100%);
-}
-
-.cottage-body {
-  position: absolute;
-  bottom: 0;
-  left: 10%;
-  width: 80%;
-  height: 60%;
-  background: #c9a876;
-  border: 2px solid #7a5a3a;
-  border-radius: 2px;
 }
 
 /* ---------- Icon-badge buildings (shops, professions) ---------- */

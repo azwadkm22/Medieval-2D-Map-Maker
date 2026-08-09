@@ -46,19 +46,6 @@ function drawBuilding(ctx: CanvasRenderingContext2D, building: Building, icons: 
       ctx.fill()
       ctx.stroke()
       break
-    case 'house_cottage':
-      ctx.fillStyle = '#c9a876'
-      ctx.strokeStyle = '#7a5a3a'
-      ctx.fillRect(-width * 0.4, -height * 0.15, width * 0.8, height * 0.6)
-      ctx.strokeRect(-width * 0.4, -height * 0.15, width * 0.8, height * 0.6)
-      ctx.fillStyle = '#6b3a2a'
-      ctx.beginPath()
-      ctx.moveTo(-width / 2, -height * 0.15)
-      ctx.lineTo(width / 2, -height * 0.15)
-      ctx.lineTo(0, -height / 2)
-      ctx.closePath()
-      ctx.fill()
-      break
     default:
       ctx.fillStyle = '#8a5a34'
       ctx.strokeStyle = '#4a3220'

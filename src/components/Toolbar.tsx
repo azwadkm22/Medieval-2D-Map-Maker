@@ -9,7 +9,6 @@ const WATER_COLORS = ['#3a7ca8', '#2f6690', '#5fa8d3', '#89c2d9', '#1b4965']
 const WALL_COLORS = ['#8a8a8a', '#6b6b6b', '#a89878']
 
 const BUILDING_TYPES: { kind: PlaceableKind; label: string }[] = [
-  { kind: 'house_cottage', label: 'Cottage' },
   { kind: 'house', label: 'House' },
   { kind: 'castle', label: 'Castle' },
   { kind: 'well', label: 'Well' },
@@ -43,7 +42,6 @@ const NATURE_TYPES: { kind: PlaceableKind; label: string }[] = [
 ]
 
 const SWATCH_CLASS: Partial<Record<PlaceableKind, string>> = {
-  house_cottage: 'cottage-swatch',
   tree: 'tree-swatch',
   large_tree: 'tree-swatch',
 }

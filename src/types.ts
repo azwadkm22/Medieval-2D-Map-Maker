@@ -1,7 +1,6 @@
 export type Tool = 'select' | 'brush' | 'bucket' | 'road' | 'house' | 'water' | 'wall' | 'gate'
 
 export type PlaceableKind =
-  | 'house_cottage'
   | 'tree'
   | 'large_tree'
   | 'well'
