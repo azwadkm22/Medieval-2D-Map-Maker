@@ -4,6 +4,7 @@ import { findPathSnap, smoothPathToSvgD, straightPathToSvgD } from '../lib/splin
 import { darkenHex } from '../lib/color'
 
 const WATER_SNAP_RADIUS = 20
+const LAKE_BORDER_WIDTH = 3
 
 interface WaterLayerProps {
   width: number
@@ -183,14 +184,16 @@ const WaterLayer = forwardRef<WaterLayerHandle, WaterLayerProps>(function WaterL
 
       {waterBodies.map((water) =>
         water.closed ? (
-          <path
-            key={water.id}
-            d={pathD(water)}
-            fill={water.color}
-            stroke={darkenHex(water.color)}
-            strokeWidth={3}
-            strokeLinejoin="round"
-          />
+          <g key={water.id}>
+            <path
+              d={pathD(water)}
+              fill="none"
+              stroke={darkenHex(water.color)}
+              strokeWidth={water.width + LAKE_BORDER_WIDTH * 2}
+              strokeLinejoin="round"
+            />
+            <path d={pathD(water)} fill={water.color} stroke={water.color} strokeWidth={water.width} strokeLinejoin="round" />
+          </g>
         ) : (
           <path
             key={water.id}

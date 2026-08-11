@@ -12,6 +12,7 @@ import { loadImage } from '../lib/imageCache'
 
 const GATE_PILLAR_RADIUS_FACTOR = 0.7
 const WALL_BORDER_WIDTH = 3
+const LAKE_BORDER_WIDTH = 3
 
 function drawBuilding(ctx: CanvasRenderingContext2D, building: Building, icons: Map<string, HTMLImageElement>) {
   const { width, height } = getFootprint(building.size)
@@ -170,11 +171,14 @@ const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function MapCanvas
         if (water.closed) {
           const d = water.style === 'straight' ? straightPathToSvgD(water.points, true) : smoothPathToSvgD(water.points, true)
           const path2d = new Path2D(d)
+          ctx.lineJoin = 'round'
+          ctx.strokeStyle = darkenHex(water.color)
+          ctx.lineWidth = water.width + LAKE_BORDER_WIDTH * 2
+          ctx.stroke(path2d)
           ctx.fillStyle = water.color
           ctx.fill(path2d)
-          ctx.strokeStyle = darkenHex(water.color)
-          ctx.lineWidth = 3
-          ctx.lineJoin = 'round'
+          ctx.strokeStyle = water.color
+          ctx.lineWidth = water.width
           ctx.stroke(path2d)
         } else {
           const strokeFn = water.style === 'straight' ? strokeStraightPath : strokeSmoothPath
