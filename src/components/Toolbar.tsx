@@ -20,6 +20,7 @@ const BUILDING_TYPES: { kind: PlaceableKind; label: string }[] = [
   { kind: 'mill', label: 'Mill' },
   { kind: 'trader', label: 'Trader' },
   { kind: 'bank', label: 'Bank' },
+  { kind: 'guild', label: 'Guild' },
   { kind: 'herbalist', label: 'Herbalist' },
   { kind: 'chemist', label: 'Chemist' },
   { kind: 'stable', label: 'Stable' },

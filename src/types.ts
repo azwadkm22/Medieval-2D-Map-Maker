@@ -25,6 +25,7 @@ export type PlaceableKind =
   | 'chemist'
   | 'dock'
   | 'guardhouse'
+  | 'guild'
   | 'house'
   | 'inn'
   | 'storage'

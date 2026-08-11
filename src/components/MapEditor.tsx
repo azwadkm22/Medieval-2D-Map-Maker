@@ -44,6 +44,7 @@ const PLACING_SIZES: Record<PlaceableKind, number> = {
   chemist: 44,
   dock: 44,
   guardhouse: 44,
+  guild: 44,
   inn: 44,
   storage: 44,
 }
