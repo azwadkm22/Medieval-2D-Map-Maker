@@ -46,6 +46,7 @@ const PLACING_SIZES: Record<PlaceableKind, number> = {
   guardhouse: 44,
   guild: 44,
   inn: 44,
+  shrine: 44,
   storage: 44,
 }
 const ZOOM_LEVELS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3]

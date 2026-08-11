@@ -28,6 +28,7 @@ export type PlaceableKind =
   | 'guild'
   | 'house'
   | 'inn'
+  | 'shrine'
   | 'storage'
 
 export type RoadStyle = 'curved' | 'straight'

@@ -27,6 +27,7 @@ export const BUILDING_ICONS: Partial<Record<PlaceableKind, string>> = {
   guild: '/building_icons/guild.png',
   house: '/building_icons/house.png',
   inn: '/building_icons/inn.png',
+  shrine: '/building_icons/shrine.png',
   storage: '/building_icons/storage.png',
 }
 
@@ -57,5 +58,6 @@ export const BUILDING_PLATE_COLORS: Partial<Record<PlaceableKind, { bg: string; 
   guild: { bg: '#4a5a8a' },
   house: { bg: '#b98a5a' },
   inn: { bg: '#9a5540' },
+  shrine: { bg: '#ece3cf', border: '#b8963f' },
   storage: { bg: '#b89552' },
 }
