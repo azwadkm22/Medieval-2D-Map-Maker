@@ -457,6 +457,19 @@
   pointer-events: auto;
 }
 
+.resize-handle {
+  position: absolute;
+  right: -7px;
+  top: -7px;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: #fff;
+  border: 2px solid #2f7d32;
+  cursor: nesw-resize;
+  pointer-events: auto;
+}
+
 .road-point-handle {
   position: absolute;
   width: 14px;

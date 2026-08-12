@@ -6,6 +6,9 @@ import { nearestPointOnPath, nearestSegmentIndex, pointInPolygon, sampleRoadPath
 const PATH_HIT_PADDING = 6
 const PATH_CLICK_THRESHOLD = 5
 const PATH_POINT_MERGE_RADIUS = 14
+const MIN_BUILDING_SIZE = 16
+const MAX_BUILDING_SIZE = 240
+const BUILDING_SIZE_STEP = 8
 
 interface DragState {
   ids: string[]
@@ -22,6 +25,10 @@ interface MarqueeState {
 }
 
 interface RotateState {
+  id: string
+}
+
+interface ResizeState {
   id: string
 }
 
@@ -108,6 +115,7 @@ export default function BuildingLayer({
   const containerRef = useRef<HTMLDivElement>(null)
   const dragRef = useRef<DragState | null>(null)
   const rotateRef = useRef<RotateState | null>(null)
+  const resizeRef = useRef<ResizeState | null>(null)
   const roadPointDragRef = useRef<PathPointDragState | null>(null)
   const roadDragRef = useRef<PathDragState | null>(null)
   const waterPointDragRef = useRef<PathPointDragState | null>(null)
@@ -333,6 +341,17 @@ export default function BuildingLayer({
     rotateRef.current = { id }
   }
 
+  const handleResizeHandleDown = (e: React.PointerEvent<HTMLDivElement>, id: string) => {
+    e.stopPropagation()
+    if (!interactive) return
+    onSelectedBuildingIdsChange([id])
+    onSelectedRoadIdChange(null)
+    onSelectedWaterIdChange(null)
+    setSelectedRoadPointIndex(null)
+    setSelectedWaterPointIndex(null)
+    resizeRef.current = { id }
+  }
+
   const handleRoadPointDown = (e: React.PointerEvent<HTMLDivElement>, roadId: string, pointIndex: number) => {
     e.stopPropagation()
     if (!interactive) return
@@ -399,6 +418,26 @@ export default function BuildingLayer({
       const dy = e.clientY - (rect.top + building.y * zoom)
       const rotation = Math.atan2(dx, -dy) * (180 / Math.PI)
       onBuildingsChange(buildings.map((b) => (b.id === building.id ? { ...b, rotation } : b)))
+      return
+    }
+
+    if (resizeRef.current) {
+      const building = buildings.find((b) => b.id === resizeRef.current!.id)
+      if (!building) return
+      const x = (e.clientX - rect.left) / zoom
+      const y = (e.clientY - rect.top) / zoom
+      // The handle sits at a corner, whose distance from center is half the diagonal of the
+      // (square) footprint — so size = distance * sqrt(2). This stays correct regardless of the
+      // building's current rotation, since it's based on Euclidean distance from the center
+      // rather than the screen-space drag direction. Snapped to steps for a snappier, more
+      // deliberate resize feel instead of smooth continuous scaling.
+      const distance = Math.hypot(x - building.x, y - building.y)
+      const rawSize = distance * Math.SQRT2
+      const steppedSize = Math.round(rawSize / BUILDING_SIZE_STEP) * BUILDING_SIZE_STEP
+      const size = clamp(steppedSize, MIN_BUILDING_SIZE, MAX_BUILDING_SIZE)
+      if (size !== building.size) {
+        onBuildingsChange(buildings.map((b) => (b.id === building.id ? { ...b, size } : b)))
+      }
       return
     }
 
@@ -488,6 +527,7 @@ export default function BuildingLayer({
   const stopInteraction = () => {
     dragRef.current = null
     rotateRef.current = null
+    resizeRef.current = null
 
     if (marquee) {
       const draggedFar =
@@ -618,6 +658,7 @@ export default function BuildingLayer({
           rotatable={selectedBuildingIds.length === 1}
           onPointerDown={handleHousePointerDown}
           onRotateHandleDown={handleRotateHandleDown}
+          onResizeHandleDown={handleResizeHandleDown}
         />
       ))}
 
